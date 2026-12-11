@@ -19,6 +19,8 @@ interface Props {
   type?: 'website' | 'article';
   /** Absolute URL of the OG/Twitter card image (when set, uses summary_large_image). */
   image?: string;
+  /** What `image` shows (og:image:alt, twitter:image:alt). */
+  imageAlt?: string;
   /** Optional OG/Twitter title override (defaults to the suffixed page title). */
   ogTitle?: string;
   /** Optional OG/Twitter description override (defaults to `description`). */
@@ -37,6 +39,7 @@ const {
   canonical,
   type = 'website',
   image,
+  imageAlt,
   ogTitle,
   ogDescription,
   noindex = false,
@@ -48,6 +51,7 @@ const meta = buildMeta({
   path: canonical ?? Astro.url.pathname,
   type,
   image,
+  imageAlt,
   ogTitle,
   ogDescription,
 });

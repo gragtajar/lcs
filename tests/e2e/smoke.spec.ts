@@ -937,11 +937,24 @@ test.describe('Brand: logo, icons and share image', () => {
         'summary_large_image',
       );
     }
+    // An illustrated lesson describes its picture the same way on the page and
+    // in its share card: with the lesson file's image_alt (what the picture
+    // shows), or its title when the file has none (sacred-004).
+    const heroAlt = () => page.locator('.article-hero img').getAttribute('alt');
+    const twitterAlt = () => page.locator('meta[name="twitter:image:alt"]').getAttribute('content');
     await page.goto(
       '/religious-sites-and-monuments/the-gurdwara-visit-head-cover-langar-the-parikrama/',
     );
     expect(await og('og:image')).toMatch(/^https:\/\/ik\.imagekit\.io\/civic\/.*sacred-004\.png$/);
-    await expect(page.locator('meta[property="og:image:alt"]')).toHaveCount(0);
+    expect(await heroAlt()).toBe((await page.locator('h1').textContent())?.trim());
+    expect(await og('og:image:alt')).toBe(await heroAlt());
+    expect(await twitterAlt()).toBe(await heroAlt());
+    await page.goto('/air-travel/the-bag-drop-line-the-things-you-should-already-have-done/');
+    const described = await heroAlt();
+    expect(described).toMatch(/bag drop/i);
+    expect(described).not.toBe((await page.locator('h1').textContent())?.trim());
+    expect(await og('og:image:alt')).toBe(described);
+    expect(await twitterAlt()).toBe(described);
   });
 
   test('the homepage tells search engines the site and its logo', async ({ page }) => {

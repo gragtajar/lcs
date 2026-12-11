@@ -81,7 +81,7 @@ const { title, format, comingSoon, lesson } = Astro.props;
   }
   {
     !comingSoon && lesson && hasArticleImage(lesson.id) && (
-      <ArticleHero articleId={lesson.id} alt={title} aspectRatio="16:9" />
+      <ArticleHero articleId={lesson.id} alt={lesson.image_alt ?? title} aspectRatio="16:9" />
     )
   }
 </header>
