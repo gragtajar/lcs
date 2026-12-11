@@ -19,9 +19,30 @@ const examples = t('search.examples')
 
 // Out of search engines (noindex): results are drawn in the browser, so the
 // page holds no content of its own; /topics/ is the library's index.
+
+// Arriving with `?q=` (a shared link, or the overlay's "See all"), the search
+// starts in <head>: Pagefind, its worker and index, and the index chunks for the
+// query load while the page's own scripts still download. Every step is a round
+// trip to the host (about 0.3 s from India), and they used to start only after
+// the island hydrated: results took about 5 s, about 1.5 s more than with this.
+// loadPagefind (src/lib/search.ts) picks up the pending load. Without `?q=`
+// nothing extra loads: the first search loads Pagefind, as before.
 ---
 
 <BaseLayout title={t('search.title')} description={t('search.prompt')} width="narrow" noindex>
+  <script is:inline slot="head">
+    (() => {
+      const q = new URLSearchParams(location.search).get('q')?.trim();
+      if (!q) return;
+      window.__pagefind = import('/pagefind/pagefind.js')
+        .then((p) => {
+          p.init().catch(() => {});
+          p.preload(q).catch(() => {});
+          return p;
+        })
+        .catch(() => null);
+    })();
+  </script>
   <h1 class="search-h1">{t('search.fullPageHeading')}</h1>
 
   <SearchPage
