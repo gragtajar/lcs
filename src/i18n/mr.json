@@ -35,7 +35,6 @@
     "areaCount_one": "{count} area",
     "areaCount_other": "{count} areas",
     "lessonsPlanned": "~{count} lessons planned",
-    "phaseBadge": "Phase {n}",
     "soon": "soon"
   },
   "list": {
@@ -48,11 +47,7 @@
     "allCategories": "All categories"
   },
   "visitors": {
-    "heroTitle": "For visitors to India",
-    "phaseNote": "This module is in design. Detailed lessons are scheduled for Phase 4.",
-    "areasHeading": "Areas of focus",
-    "lessonsPlanned_one": "~{count} lesson planned",
-    "lessonsPlanned_other": "~{count} lessons planned"
+    "heroTitle": "For visitors to India"
   },
   "article": {
     "tldr": "TL;DR",

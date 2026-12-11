@@ -4,9 +4,12 @@
 // measure and one line of facts, then each section as a side-heading block on
 // the 4/8 grid the homepage and /topics/ use (InfoSection.astro), its name on
 // the left and its text on the right, between hairlines. A page may end with a
-// way on (the `end` slot), laid under the text column.
+// way on (the `end` slot), laid under the text column. /visitors/ uses it too,
+// with its icon in the heading and kept out of search until it has lessons.
 import BaseLayout from './BaseLayout.astro';
 import Breadcrumb from '../components/Breadcrumb.astro';
+import Icon from '../components/Icon.astro';
+import type { IconName } from '../lib/icons';
 import { t, formatDate } from '../lib/i18n';
 
 interface Props {
@@ -20,18 +23,42 @@ interface Props {
   updated?: string;
   /** Further facts for the line under the lede. */
   facts?: string[];
+  /** An icon drawn in the heading, as a topic page draws its own. */
+  icon?: IconName;
+  /** Keep the page out of search engines (BaseLayout's noindex). */
+  noindex?: boolean;
 }
 
-const { title, description, heading, lede, updated, facts = [] } = Astro.props;
+const {
+  title,
+  description,
+  heading,
+  lede,
+  updated,
+  facts = [],
+  icon,
+  noindex = false,
+} = Astro.props;
 const hasFacts = Boolean(updated) || facts.length > 0;
 ---
 
-<BaseLayout title={title} description={description} width="wide">
+<BaseLayout title={title} description={description} width="wide" noindex={noindex}>
   <Breadcrumb items={[{ label: t('nav.home'), href: '/' }, { label: title }]} />
 
   <article class="info">
     <header class="info-head">
-      <h1 class="info-title">{heading}</h1>
+      {
+        icon ? (
+          <h1 class="info-title info-title-icon">
+            <span class="info-icon">
+              <Icon name={icon} />
+            </span>
+            {heading}
+          </h1>
+        ) : (
+          <h1 class="info-title">{heading}</h1>
+        )
+      }
       <p class="info-lede">{lede}</p>
       {
         hasFacts && (
@@ -76,6 +103,22 @@ const hasFacts = Boolean(updated) || facts.length > 0;
     font-size: clamp(2rem, 1.2rem + 3vw, var(--text-3xl));
     margin: 0 0 var(--space-3);
     max-width: var(--width-reading);
+  }
+  /* The icon sits in the heading at the topic page's size (.head-icon). */
+  .info-title-icon {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .info-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-top: 0.12em;
+    color: var(--color-primary);
+  }
+  .info-icon :global(.icon) {
+    width: 0.85em;
+    height: 0.85em;
   }
   .info-lede {
     font-size: var(--text-lg);

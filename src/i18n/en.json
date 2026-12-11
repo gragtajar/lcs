@@ -38,7 +38,6 @@
     "areaCount_one": "{count} area",
     "areaCount_other": "{count} areas",
     "lessonsPlanned": "~{count} lessons planned",
-    "phaseBadge": "Phase {n}",
     "soon": "soon"
   },
   "list": {
@@ -74,10 +73,14 @@
   },
   "visitors": {
     "heroTitle": "For visitors to India",
-    "phaseNote": "This module is in design. Detailed lessons are scheduled for Phase 4.",
-    "areasHeading": "Areas of focus",
-    "lessonsPlanned_one": "~{count} lesson planned",
-    "lessonsPlanned_other": "~{count} lessons planned"
+    "plannedTotal_one": "about {count} lesson planned",
+    "plannedTotal_other": "about {count} lessons planned",
+    "areaLessons_one": "about {count} lesson",
+    "areaLessons_other": "about {count} lessons",
+    "meanwhileHeading": "Meanwhile",
+    "meanwhileIntro": "The library's lessons on everyday India already apply to visitors.",
+    "suggest": "Something you would want the guide to cover?",
+    "suggestLink": "Suggest a lesson"
   },
   "article": {
     "tldr": "TL;DR",

@@ -365,10 +365,23 @@ test.describe('Article page (coming-soon)', () => {
 });
 
 test.describe('Visitors module', () => {
-  test('/visitors renders the Phase 4 placeholder page', async ({ page }) => {
+  test('/visitors says it is being written, lists what it will cover, and offers a way on', async ({
+    page,
+  }) => {
     await page.goto('/visitors/');
-    await expect(page.getByRole('heading', { name: /for visitors to india/i })).toBeVisible();
-    await expect(page.getByText(/phase 4/i).first()).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: /for visitors to india/i }),
+    ).toBeVisible();
+    // The status once, in the reader's words: no phase numbers or planning terms.
+    await expect(page.locator('.info-lede')).toContainText(/nothing to read yet/i);
+    await expect(page.getByText(/phase/i)).toHaveCount(0);
+    expect(await page.locator('#cover li').count()).toBeGreaterThan(0);
+    // The way on: the topics a visitor can already read, and a way to ask for more.
+    const topics = page.locator('#meanwhile a.vs-topic');
+    expect(await topics.count()).toBeGreaterThan(0);
+    await expect(topics.first()).toHaveAttribute('href', /^\/[a-z0-9-]+\/$/);
+    await expect(page.locator('#meanwhile a[href="/feedback/"]')).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   });
 });
 
