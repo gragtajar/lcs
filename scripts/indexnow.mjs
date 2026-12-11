@@ -23,7 +23,7 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { HOST_INJECTION } from './host-injection.mjs';
+import { HOST_INJECTION, isHostChallenge } from './host-injection.mjs';
 
 export const INDEXNOW_KEY = 'b82f75be677b899a7269648a46d26a01';
 const HOST = 'learncivicsense.in';
@@ -69,22 +69,34 @@ async function plan(dist, out) {
   const live = await get(`${ORIGIN}/sitemap-0.xml?${BUST}`);
   const oldUrls = live.ok ? sitemapUrls(await live.text()) : [];
   const changed = new Set();
+  // Pages the host answered with its bot check: not compared, not submitted.
+  let unseen = 0;
   const queue = [...newUrls];
   await Promise.all(
     Array.from({ length: CONCURRENCY }, async () => {
       for (let url = queue.shift(); url; url = queue.shift()) {
         const res = await get(`${url}?${BUST}`);
         const file = path.join(dist, new URL(url).pathname, 'index.html');
-        if (
+        const served = res.ok ? await res.text() : '';
+        if (res.ok && isHostChallenge(served)) {
+          unseen++;
+        } else if (
           !res.ok ||
-          normalizeHtml(await res.text()) !== normalizeHtml(await readFile(file, 'utf8'))
+          normalizeHtml(served) !== normalizeHtml(await readFile(file, 'utf8'))
         ) {
           changed.add(url);
         }
       }
     }),
   );
-  const urls = changedUrls(newUrls, oldUrls, (u) => changed.has(u));
+  if (unseen) {
+    warn(
+      `The host answered ${unseen} page(s) with its bot check; they were not compared and are not submitted.`,
+    );
+  }
+  // A sitemap the host replaced with its bot check lists nothing, so no page
+  // is taken to have left it.
+  const urls = changedUrls(newUrls, unseen ? [] : oldUrls, (u) => changed.has(u));
   await writeFile(out, urls.length ? `${urls.join('\n')}\n` : '');
   console.log(
     `${changed.size} of ${newUrls.length} pages are new or changed, ` +

@@ -16,6 +16,11 @@
 //   node scripts/verify-deploy.mjs [--dist dist] [--origin https://learncivicsense.in]
 //   node scripts/verify-deploy.mjs --origin http://localhost:4322 --no-policy
 //     (against `npm run preview`: file checks only; the policy is Apache's)
+//
+// Exit codes: 0 verified, 1 problems found, 3 the host answered with its bot
+// check instead of the site (scripts/host-injection.mjs), so this runner could
+// not verify anything: re-run the job later.
+//
 //   node scripts/verify-deploy.mjs --no-policy --repair-list drift.txt
 //     (also writes, one per line, the dist/ paths of files that are missing or
 //     served with different bytes: the files an upload can fix. The Deploy
@@ -26,7 +31,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises';
 import https from 'node:https';
 import path from 'node:path';
 import { parseLegacyAddresses } from './legacy-addresses.mjs';
-import { HOST_INJECTION } from './host-injection.mjs';
+import { HOST_INJECTION, isHostChallenge } from './host-injection.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -62,6 +67,15 @@ const failures = [];
 const fail = (msg) => failures.push(msg);
 // dist/ paths of files missing from the server or served with other bytes.
 const repairable = new Set();
+// Files the host answered with its bot check instead of the file.
+let challenged = 0;
+const CHALLENGED_EXIT = 3;
+function stopChallenged(count) {
+  const note = `The host answered ${count} request(s) with its bot check ("One moment, please...") instead of the site, so this runner cannot verify the live site. Nothing was judged. Re-run the job later (Re-run failed jobs); see docs/runbooks/deploy.md.`;
+  console.error(note);
+  if (process.env.GITHUB_ACTIONS) console.log(`::error title=Host bot check::${note}`);
+  process.exit(CHALLENGED_EXIT);
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
@@ -70,6 +84,9 @@ async function request(url, init = {}, tries = 3) {
     try {
       const res = await fetch(url, {
         redirect: 'manual',
+        // A host that holds a connection open must not stall the run: on
+        // 2026-12-11 a run waited 25 minutes on its bot check.
+        signal: AbortSignal.timeout(30_000),
         ...init,
         headers: { 'user-agent': 'lcs-deploy-verify', ...(init.headers ?? {}) },
       });
@@ -128,6 +145,10 @@ async function checkFile(rel) {
     return fail(`${urlPath}: HTTP ${res.status}`);
   }
   const body = Buffer.from(await res.arrayBuffer());
+  if (sha256(body) !== sha256(local) && isHostChallenge(body) && !isHostChallenge(local)) {
+    challenged++;
+    return;
+  }
   if (sha256(body) !== sha256(local)) {
     const verdict = rel.endsWith('.html') ? compareHtml(body, local) : 'different';
     if (verdict === 'different') {
@@ -387,9 +408,12 @@ console.log(
   `Verifying ${ORIGIN} against ${DIST}/ ${POLICY ? '(files + Apache policy)' : '(files only)'}`,
 );
 const live = await request(`${ORIGIN}/build-info.json?${BUST}`);
-if (live.status === 200) console.log(`Live build: ${(await live.text()).trim()}`);
+const liveText = live.status === 200 ? await live.text() : '';
+if (isHostChallenge(liveText)) stopChallenged(1);
+if (live.status === 200) console.log(`Live build: ${liveText.trim()}`);
 
 const count = await checkFiles();
+if (challenged) stopChallenged(challenged);
 if (hostInjected) {
   const note = `${hostInjected} HTML page(s) are served with GoDaddy's injected monitoring script (img1.wsimg.com/traffic-assets/js/tccl.min.js) before </html>; apart from that they match the build byte for byte. Opting out is done through GoDaddy support.`;
   console.log(note);

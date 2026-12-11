@@ -84,6 +84,10 @@ Open the failed run and look at which job failed.
   failed, and the `production-report` artifact holds the Playwright report and
   screenshots. A single network flake passes on "Re-run failed jobs"; anything
   else needs a fix, or a rollback ([rollback.md](./rollback.md)).
+- **"Host bot check"** (Verify production stops with exit code 3): the host
+  answered GitHub's runner with its bot check instead of the site, so nothing
+  could be verified (see Known host behaviour). The upload itself is fine.
+  Re-run the failed job later; a new runner usually gets through.
 
 Content sync tries each content state once. If a content deploy failed, fix the
 cause and re-run the deploy by hand; the next sync check continues from there.
@@ -127,6 +131,19 @@ feedback] …`, and the owner's Gmail filter on that subject ("Never send it
   `FTP_SERVER` = `learncivicsense.in` the upload uses `security: loose`
   (encrypted, server not verified); set `FTP_SERVER` to
   `p3plzcpnl505141.prod.phx3.secureserver.net` and it verifies the certificate.
+- The host has a **bot check**. Since at least November 2026 it sometimes
+  answers requests from GitHub's runners with a JavaScript challenge page
+  (status 200, title "One moment, please...", a hidden `wsidchk` form, a
+  reload after 5 seconds) instead of the file. Readers in a browser pass it,
+  and requests from the owner's laptop have never seen it. It explains Content
+  sync's timeouts (11 and 20 Nov) and its JSON error on 9 Dec, and a Verify
+  production run that waited 25 minutes on 11 Dec. Every script that reads
+  the live site now recognises it (`isHostChallenge` in
+  `scripts/host-injection.mjs`) and times out after 30 s: verification stops
+  with exit code 3, the repair step skips, Live check reports "unreachable",
+  IndexNow leaves those pages out. Content sync does not handle it yet. Asking
+  GoDaddy support to stop challenging GitHub's addresses, or a CDN in front of
+  the host, would remove it.
 - Files can change on the server between deploys. On 18 November 2026 the
   host emptied one lesson page (`/traffic/how-to-parallel-park-without-occupying-two-slots/`
   served 0 bytes with status 200); the cause is unknown. Every later deploy

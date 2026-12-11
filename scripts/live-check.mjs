@@ -12,8 +12,9 @@
 //   broken       empty, cut off, or missing (404/410): a deploy repairs this,
 //                because Deploy production uploads again every file the live
 //                site serves differently from the build (scripts/ci/repair-drift.sh)
-//   unreachable  no answer, a timeout or a 5xx after three tries: a deploy
-//                would not help, so it is only reported
+//   unreachable  no answer, a timeout or a 5xx after three tries, or the
+//                host's bot check instead of the page (scripts/host-injection.mjs):
+//                a deploy would not help, so it is only reported
 //
 // Usage:
 //   node scripts/live-check.mjs [--origin https://learncivicsense.in] [--github]
@@ -23,6 +24,7 @@
 import { appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { sitemapUrls } from './indexnow.mjs';
+import { isHostChallenge } from './host-injection.mjs';
 
 /** Pages that are in no sitemap (kept out of search) but must still work. */
 export const EXTRA_PAGES = ['/', '/topics/', '/search/', '/visitors/', '/feedback/', '/404.html'];
@@ -48,6 +50,9 @@ export function assetLinks(html) {
 export function judge(status, body, isPage) {
   if (status === 0 || status === 429 || status >= 500) {
     return { verdict: 'unreachable', reason: status ? `HTTP ${status}` : 'no answer' };
+  }
+  if (status === 200 && isHostChallenge(body)) {
+    return { verdict: 'unreachable', reason: "the host's bot check" };
   }
   if (status === 404 || status === 410) return { verdict: 'broken', reason: `HTTP ${status}` };
   if (status !== 200) return { verdict: 'broken', reason: `HTTP ${status}` };
@@ -104,8 +109,11 @@ async function main() {
 
   const sitemap = await fetchText(withBust('/sitemap-0.xml'));
   const topics = await fetchText(withBust('/topics/'));
-  if (sitemap.status !== 200 || topics.status !== 200) {
-    const msg = `Could not read the sitemap (HTTP ${sitemap.status}) or /topics/ (HTTP ${topics.status}); the site may be down.`;
+  const blocked = isHostChallenge(sitemap.body) || isHostChallenge(topics.body);
+  if (sitemap.status !== 200 || topics.status !== 200 || blocked) {
+    const msg = blocked
+      ? 'The host answered with its bot check instead of the sitemap or /topics/; this runner cannot see the site. Nothing was judged.'
+      : `Could not read the sitemap (HTTP ${sitemap.status}) or /topics/ (HTTP ${topics.status}); the site may be down.`;
     console.log(github ? `::warning title=Live check::${msg}` : msg);
     if (github) {
       await appendFile(process.env.GITHUB_OUTPUT, `broken=false\nsummary=${msg}\n`);
