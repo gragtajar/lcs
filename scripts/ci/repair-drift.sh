@@ -22,8 +22,17 @@ set -euo pipefail
 
 list="${RUNNER_TEMP:-/tmp}/repair-list.txt"
 
-if node scripts/verify-deploy.mjs --dist dist --no-policy --repair-list "$list"; then
+# Exit 3: the host answered with its bot check instead of the site, so there is
+# nothing to compare (scripts/host-injection.mjs). Uploading on that basis would
+# send every file again for nothing; skip, and let Verify production report.
+status=0
+node scripts/verify-deploy.mjs --dist dist --no-policy --repair-list "$list" || status=$?
+if [ "$status" -eq 0 ]; then
   echo "Every file is served as built; nothing to repair."
+  exit 0
+fi
+if [ "$status" -eq 3 ]; then
+  echo "::warning title=Repair skipped::The host answered with its bot check, so the live files could not be compared; nothing was uploaded again."
   exit 0
 fi
 
@@ -55,4 +64,10 @@ while IFS= read -r rel; do
 done <"$list"
 
 echo "Checking again after the repair:"
-node scripts/verify-deploy.mjs --dist dist --no-policy
+status=0
+node scripts/verify-deploy.mjs --dist dist --no-policy || status=$?
+if [ "$status" -eq 3 ]; then
+  echo "::warning title=Repair unconfirmed::The host answered the check after the repair with its bot check; Verify production checks again."
+  exit 0
+fi
+exit "$status"
