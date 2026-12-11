@@ -98,7 +98,6 @@ back to `public/placeholders/default-article.svg`.
 | `npm run lhci`          | Lighthouse CI desktop (see `tools/lhci`) |
 | `npm run size`          | size-limit budget check                  |
 
-## License
+## Lessons licence
 
-Source: MIT (see `LICENSE` once added).
-Content: CC BY-SA 4.0 (see `/terms` page on the live site).
+The lessons are CC BY-SA 4.0 (see the `/terms` page on the live site).

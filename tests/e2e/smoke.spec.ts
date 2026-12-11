@@ -862,15 +862,15 @@ test.describe('About, Privacy and Terms', () => {
     await expect(page.locator('#feedback h2')).toHaveText('The feedback form');
   });
 
-  test('Terms: accurate about the code, the site and the sources', async ({ page }) => {
+  test('Terms: the lessons licence, accurate about the site and the sources', async ({ page }) => {
     await page.goto('/terms/');
-    await expect(page.locator('.info-facts time')).toHaveAttribute('datetime', '2026-09-29');
-    await expect(page.locator('#source-code')).toContainText(
-      'The content license above covers the lessons, not the code.',
-    );
+    await expect(page.locator('.info-facts time')).toHaveAttribute('datetime', '2026-12-12');
+    await expect(page.locator('#content-license')).toContainText('CC BY-SA 4.0');
     await expect(page.locator('#acceptable-use')).toContainText('strains the site');
     await expect(page.locator('#no-warranty')).toContainText('link the sources they cite');
-    await expect(page.locator('main')).not.toContainText(/open source|CDN/);
+    // The page licenses the lessons and says nothing about the code.
+    await expect(page.locator('#source-code')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText(/open source|source code|CDN/i);
   });
 
   test('links in the text are underlined, not marked by colour alone', async ({ page }) => {
