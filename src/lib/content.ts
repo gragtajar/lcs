@@ -154,6 +154,12 @@ export interface Lesson {
   og_title?: string;
   /** Optional Open Graph / social-card description override; falls back to `meta_description`. */
   og_description?: string;
+  /**
+   * What the lesson's illustration shows, written with it (lcs-content#10), used
+   * as the picture's alt text and its share-card description. Optional: the
+   * earliest illustrated lessons have none, and use the title instead.
+   */
+  image_alt?: string;
   sources: LessonSource[];
   related: string[];
   tags: string[];
@@ -561,6 +567,7 @@ function parseLessonFile(filePath: string, filename: string, locale: Locale): Le
     meta_description: trimmedString(fm.meta_description),
     og_title: optionalTrimmedString(fm.og_title),
     og_description: optionalTrimmedString(fm.og_description),
+    image_alt: optionalTrimmedString(fm.image_alt),
     sources: Array.isArray(fm.sources) ? (fm.sources as LessonSource[]) : [],
     related: Array.isArray(fm.related) ? (fm.related as string[]) : [],
     tags: Array.isArray(fm.tags) ? (fm.tags as string[]) : [],

@@ -18,6 +18,8 @@ export interface MetaInput {
   type?: 'website' | 'article';
   /** Optional absolute image URL for OG / Twitter card. */
   image?: string;
+  /** What `image` shows, for og:image:alt and twitter:image:alt. */
+  imageAlt?: string;
   /**
    * Optional OG/Twitter title override. Defaults to the suffixed `fullTitle`.
    * Articles pass the bare lesson title (or its `og_title`) here so social cards
@@ -90,7 +92,9 @@ export function buildMeta(input: MetaInput): RenderedMeta {
     ogDescription: input.ogDescription || input.description,
     ogImage: input.image ?? SITE_SHARE_IMAGE,
     ...(input.image
-      ? {}
+      ? input.imageAlt
+        ? { ogImageAlt: input.imageAlt }
+        : {}
       : { ogImageAlt: SITE_SHARE_IMAGE_ALT, ogImageWidth: 1200, ogImageHeight: 630 }),
     // Every page has an image now, so every card is the large one.
     twitterCard: 'summary_large_image',

@@ -123,6 +123,7 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
   canonical={canonical}
   type="article"
   image={illustrated ? getArticleImage(planned.id, 'og', true) : undefined}
+  imageAlt={illustrated ? (lesson?.image_alt ?? planned.title) : undefined}
   ogTitle={ogTitle}
   ogDescription={ogDescription}
   noindex={isComingSoon}

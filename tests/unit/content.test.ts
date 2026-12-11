@@ -184,6 +184,8 @@ describe('loadLessonForArticle()', () => {
     expect(typeof lesson!.meta_description).toBe('string');
     expect(['undefined', 'string']).toContain(typeof lesson!.og_title);
     expect(['undefined', 'string']).toContain(typeof lesson!.og_description);
+    // image_alt describes the illustration when authored; never an empty string.
+    if (lesson!.image_alt !== undefined) expect(lesson!.image_alt.length).toBeGreaterThan(0);
   });
 
   it('returns null for a coming-soon (unwritten) article', () => {

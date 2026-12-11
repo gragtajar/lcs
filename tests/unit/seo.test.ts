@@ -36,6 +36,19 @@ describe('buildMeta()', () => {
     expect(m.ogImageWidth).toBeUndefined();
   });
 
+  it("describes a page's own image when the page says what it shows", () => {
+    const m = buildMeta({
+      title: 't',
+      description: 'd',
+      path: '/',
+      image: 'x.jpg',
+      imageAlt: 'A traveller kneels at bag drop',
+    });
+    expect(m.ogImage).toBe('x.jpg');
+    expect(m.ogImageAlt).toBe('A traveller kneels at bag drop');
+    expect(m.ogImageWidth).toBeUndefined();
+  });
+
   it("gives a page without its own image the site's share image (the logo card)", () => {
     const m = buildMeta({ title: 't', description: 'd', path: '/' });
     expect(m.ogImage).toBe('https://learncivicsense.in/og-image.png');
