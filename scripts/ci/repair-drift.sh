@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Re-uploads every file the live site serves differently from the build.
+#
+# The upload action (SamKirkland/FTP-Deploy-Action) trusts the state file it
+# keeps on the server: it uploads a file only when the build changes it. A file
+# that changes on the server outside a deploy is never uploaded again. On
+# 18 November 2026 the host emptied one lesson page
+# (/traffic/how-to-parallel-park-without-occupying-two-slots/), and every later
+# deploy left it empty. So after each upload, the Deploy workflow runs this:
+#
+#   1. compare every file in dist/ with the served one (scripts/verify-deploy.mjs
+#      --no-policy, which already allows GoDaddy's injected script);
+#   2. upload again, over FTPS, each file that is missing or differs;
+#   3. compare again.
+#
+# Verify production repeats the full check afterwards, so a failure here is
+# reported, not hidden.
+#
+# Needs FTP_SERVER, FTP_USERNAME and FTP_PASSWORD, and dist/ from the upload.
+
+set -euo pipefail
+
+list="${RUNNER_TEMP:-/tmp}/repair-list.txt"
+
+if node scripts/verify-deploy.mjs --dist dist --no-policy --repair-list "$list"; then
+  echo "Every file is served as built; nothing to repair."
+  exit 0
+fi
+
+if [ ! -s "$list" ]; then
+  echo "::error title=Repair::The file check failed, but not on a file an upload can fix (see the problems above)."
+  exit 1
+fi
+
+count=$(wc -l <"$list" | tr -d ' ')
+echo "::warning title=Repaired files::${count} file(s) were missing or served with different bytes; uploading them again."
+
+# Same rule as the upload step: the host's certificate names
+# *.prod.phx3.secureserver.net, so it can be verified only when FTP_SERVER is
+# that name. Either way the session is encrypted (--ssl-reqd).
+tls=(--ssl-reqd)
+case "$FTP_SERVER" in
+  *.secureserver.net) ;;
+  *) tls+=(--insecure) ;;
+esac
+
+while IFS= read -r rel; do
+  [ -n "$rel" ] || continue
+  echo "  uploading again: /${rel}"
+  # The FTP account's home directory is the web root, so dist/<rel> goes to
+  # <rel> there (a single slash after the host is relative to that directory).
+  curl --silent --show-error --fail "${tls[@]}" --ftp-create-dirs \
+    --user "${FTP_USERNAME}:${FTP_PASSWORD}" \
+    --upload-file "dist/${rel}" "ftp://${FTP_SERVER}/${rel}"
+done <"$list"
+
+echo "Checking again after the repair:"
+node scripts/verify-deploy.mjs --dist dist --no-policy

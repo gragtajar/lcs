@@ -16,9 +16,13 @@
 //   node scripts/verify-deploy.mjs [--dist dist] [--origin https://learncivicsense.in]
 //   node scripts/verify-deploy.mjs --origin http://localhost:4322 --no-policy
 //     (against `npm run preview`: file checks only; the policy is Apache's)
+//   node scripts/verify-deploy.mjs --no-policy --repair-list drift.txt
+//     (also writes, one per line, the dist/ paths of files that are missing or
+//     served with different bytes: the files an upload can fix. The Deploy
+//     workflow re-uploads them; see scripts/ci/repair-drift.sh)
 
 import { createHash } from 'node:crypto';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import https from 'node:https';
 import path from 'node:path';
 import { parseLegacyAddresses } from './legacy-addresses.mjs';
@@ -32,6 +36,7 @@ const opt = (name, fallback) => {
 const DIST = opt('dist', 'dist');
 const ORIGIN = opt('origin', 'https://learncivicsense.in').replace(/\/+$/, '');
 const POLICY = !argv.includes('--no-policy');
+const REPAIR_LIST = opt('repair-list', '');
 const CONCURRENCY = 6;
 const BUST = `verify=${process.env.GITHUB_RUN_ID ?? Date.now()}`;
 
@@ -55,6 +60,8 @@ let hostInjected = 0;
 
 const failures = [];
 const fail = (msg) => failures.push(msg);
+// dist/ paths of files missing from the server or served with other bytes.
+const repairable = new Set();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
@@ -116,11 +123,15 @@ async function checkFile(rel) {
   const local = await readFile(path.join(DIST, rel));
   const urlPath = urlPathFor(rel);
   const res = await request(`${ORIGIN}${urlPath}?${BUST}`);
-  if (res.status !== 200) return fail(`${urlPath}: HTTP ${res.status}`);
+  if (res.status !== 200) {
+    repairable.add(rel);
+    return fail(`${urlPath}: HTTP ${res.status}`);
+  }
   const body = Buffer.from(await res.arrayBuffer());
   if (sha256(body) !== sha256(local)) {
     const verdict = rel.endsWith('.html') ? compareHtml(body, local) : 'different';
     if (verdict === 'different') {
+      repairable.add(rel);
       return fail(
         `${urlPath}: served bytes differ from the build (${body.length} vs ${local.length} bytes)`,
       );
@@ -385,6 +396,10 @@ if (hostInjected) {
   if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Host injects a script::${note}`);
 }
 if (POLICY) await checkPolicy(await walk(DIST));
+if (REPAIR_LIST) {
+  const list = [...repairable].sort();
+  await writeFile(REPAIR_LIST, list.length ? `${list.join('\n')}\n` : '');
+}
 
 const secs = ((Date.now() - started) / 1000).toFixed(1);
 if (failures.length) {
