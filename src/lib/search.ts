@@ -19,25 +19,38 @@ export interface PagefindResultData {
 
 export interface PagefindAPI {
   search: (q: string) => Promise<{ results: PagefindResult[] }>;
+  /** Starts Pagefind's worker and loads the index metadata and search engine. */
+  init?: () => Promise<void>;
 }
 
 declare global {
   interface Window {
-    __pagefind?: PagefindAPI | Promise<PagefindAPI>;
+    /**
+     * The runtime, or its pending load. /search/ starts the load in its <head>
+     * when the address carries `?q=` (src/pages/search.astro), so it resolves
+     * to null if that early load failed.
+     */
+    __pagefind?: PagefindAPI | Promise<PagefindAPI | null>;
   }
 }
 
 /** Written by `pagefind --site dist` after the Astro build; absent in `astro dev`. */
 const PAGEFIND_URL = '/pagefind/pagefind.js';
 
-/** Load the Pagefind runtime once per page; null when the index is not there. */
+/**
+ * Load the Pagefind runtime once per page; null when the index is not there.
+ * Loading also starts Pagefind's worker and index (init), so the first search
+ * does not wait for them: each is a round trip to the host.
+ */
 export async function loadPagefind(): Promise<PagefindAPI | null> {
   if (window.__pagefind) {
-    return (await window.__pagefind) as PagefindAPI;
+    const early = await Promise.resolve(window.__pagefind).catch(() => null);
+    if (early) return early;
   }
   try {
     // Vite needs to leave this path alone — Pagefind writes this file post-build.
     const mod = (await import(/* @vite-ignore */ PAGEFIND_URL)) as PagefindAPI;
+    mod.init?.().catch(() => undefined);
     window.__pagefind = mod;
     return mod;
   } catch (err) {

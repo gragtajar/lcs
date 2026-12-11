@@ -128,6 +128,23 @@ describe('loadPagefind()', () => {
     expect(await loadPagefind()).toBeNull();
     expect(warn).toHaveBeenCalledOnce();
   });
+
+  it('uses the load /search/ started in its <head> without loading again', async () => {
+    const api: PagefindAPI = { search: async () => ({ results: [] }) };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    window.__pagefind = new Promise((resolve) => setTimeout(() => resolve(api), 10));
+    expect(await loadPagefind()).toBe(api);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('loads Pagefind itself when that early load failed or was refused', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    window.__pagefind = Promise.resolve(null);
+    expect(await loadPagefind()).toBeNull(); // no index in unit tests, so its own load fails too
+    window.__pagefind = Promise.reject(new Error('blocked'));
+    expect(await loadPagefind()).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('queryWordsFromPath()', () => {

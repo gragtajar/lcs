@@ -75,13 +75,17 @@ export default function SearchPage({ strings, browseId }: Props) {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seqRef = useRef(0);
   const seededRef = useRef(false);
+  // The query a shared `?q=` brings is searched at once; the pause is for typing.
+  const immediateRef = useRef(false);
 
   // Mount: a shared `?q=` is the query; with nothing to show, the field takes focus.
   useEffect(() => {
     const q = queryFromSearch(window.location.search);
     seededRef.current = true;
-    if (q) setQuery(q);
-    else inputRef.current?.focus();
+    if (q) {
+      immediateRef.current = true;
+      setQuery(q);
+    } else inputRef.current?.focus();
   }, []);
 
   // `/` focuses this page's own field. Capture phase, so the overlay's window
@@ -114,6 +118,8 @@ export default function SearchPage({ strings, browseId }: Props) {
       return;
     }
     setStatus('loading');
+    const delay = immediateRef.current ? 0 : DEBOUNCE_MS;
+    immediateRef.current = false;
     debounceRef.current = setTimeout(async () => {
       const id = ++seqRef.current;
       setSearching(true);
@@ -133,7 +139,7 @@ export default function SearchPage({ strings, browseId }: Props) {
       setShown(FIRST_PAGE);
       setStatus('done');
       setSearching(false);
-    }, DEBOUNCE_MS);
+    }, delay);
   }, [query]);
 
   // The browse block is the empty state and the no-results fallback; it steps
