@@ -10,6 +10,7 @@ red. The decision record is [ADR 008](../adrs/008-godaddy-cpanel-hosting.md).
 | A pull request merged into `lcs`          | the push to `main` starts **Deploy production**    |
 | A pull request merged into `lcs-content`  | **Content sync** notices and starts it (see below) |
 | A pull request merged into `lcs-workflow` | the same, when a token can read that repo          |
+| A live page found empty or cut off        | **Live check** starts it (see below)               |
 | Anything else, or right now               | start it by hand (below)                           |
 
 Every change to any of the three repos goes through a pull request. In `lcs`
@@ -31,7 +32,11 @@ After a content or workflow merge, start a deploy by hand if it matters.
    secret into `.lcs-private/` (never in the build, never served; ADR 012).
    Only changed files are uploaded. Before the upload it lists the pages the
    deploy adds, changes or removes, by comparing each page of the new sitemap
-   with the live one (`scripts/indexnow.mjs plan`).
+   with the live one (`scripts/indexnow.mjs plan`). After it, every served
+   file is compared with the build and each one that is missing or differs is
+   uploaded again (`scripts/ci/repair-drift.sh`): the upload action trusts its
+   state file, so without this a file the host changed between deploys would
+   stay broken. That step only reports; Verify production is the judge.
 3. **Verify production** — every file served byte for byte, redirects (all
    331 addresses from before ADR 011 included), the site's 404 page (status 404) for missing addresses, the feedback endpoint's guards (without
    sending an email), hidden files and the private settings, headers,
@@ -81,6 +86,22 @@ Open the failed run and look at which job failed.
 Content sync tries each content state once. If a content deploy failed, fix the
 cause and re-run the deploy by hand; the next sync check continues from there.
 
+## Live check
+
+Deploys check every file, but between deploys only **Live check**
+(`.github/workflows/live-check.yml`, every 6 hours, or by hand) looks at the
+site. It fetches every page (the live sitemap, every lesson on `/topics/`, and
+the pages kept out of search) and every script, stylesheet and font they load
+(`scripts/live-check.mjs`).
+
+- A page that is empty, cut off (no `</html>`) or missing starts **Deploy
+  production**, which uploads it again, and the Live check run turns red.
+- A page that does not answer (timeout, 5xx) is only reported: a deploy would
+  not fix a slow or down host.
+
+To run it on this machine: `node scripts/live-check.mjs` (exit 1 when anything
+is broken).
+
 ## Known host behaviour
 
 - The host replaces the body of every error **Apache** generates with its own
@@ -104,6 +125,10 @@ feedback] …`, and the owner's Gmail filter on that subject ("Never send it
   `FTP_SERVER` = `learncivicsense.in` the upload uses `security: loose`
   (encrypted, server not verified); set `FTP_SERVER` to
   `p3plzcpnl505141.prod.phx3.secureserver.net` and it verifies the certificate.
+- Files can change on the server between deploys. On 18 November 2026 the
+  host emptied one lesson page (`/traffic/how-to-parallel-park-without-occupying-two-slots/`
+  served 0 bytes with status 200); the cause is unknown. Every later deploy
+  left it empty until the repair step and Live check above were added.
 - The FTP account's home directory is the web root. Never delete `.well-known`
   (certificate renewal) or `.ftpquota`. The deploy never touches files it did
   not upload.

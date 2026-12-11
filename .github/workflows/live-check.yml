@@ -1,0 +1,56 @@
+name: Live check
+
+# Every few hours, fetch every page of the live site and the files they load
+# (scripts/live-check.mjs). Deploys verify every file, but nothing watched the
+# site between them: on 18 November 2026 the host emptied a lesson page and it
+# stayed blank for three weeks.
+#
+# When a page is empty, cut off or missing, this starts Deploy production,
+# which uploads again every file the live site serves differently from the
+# build, and the run turns red so the failure is visible. A page that does not
+# answer is only reported: a deploy would not fix the host being slow or down.
+# GitHub may skip some scheduled runs under load; the next one catches up.
+
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  check:
+    name: Every live page whole
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Fetch every page and the files they load
+        id: check
+        run: node scripts/live-check.mjs --github
+      - name: Start a deploy to repair the broken pages
+        if: steps.check.outputs.broken == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUMMARY: ${{ steps.check.outputs.summary }}
+        run: |
+          set -euo pipefail
+          running=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --limit 20 --json status \
+            --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$running" = "0" ]; then
+            gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f reason="Live check: ${SUMMARY:0:200}"
+            echo "Started Deploy production to repair: ${SUMMARY}"
+          else
+            echo "A deploy is already running or queued; it repairs what differs from the build."
+          fi
+          echo "::error title=Live check::${SUMMARY}"
+          exit 1

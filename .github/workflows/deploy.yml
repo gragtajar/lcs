@@ -3,8 +3,9 @@ name: Deploy production
 # learncivicsense.in on GoDaddy cPanel hosting (ADR 008).
 #
 # On every push to main (and when the Content sync workflow sees lcs-content or
-# lcs-workflow move on, or when started by hand) this runs the complete CI,
-# uploads the exact build CI tested over FTPS, and then verifies the live site:
+# lcs-workflow move on, when Live check finds a broken page, or when started by
+# hand) this runs the complete CI, uploads the exact build CI tested over FTPS
+# (again for any file the host changed since), and then verifies the live site:
 # every file byte for byte, the redirects, headers and caching, and a browser
 # pass on desktop and mobile in light and dark. A green run means the live site
 # is that build and works; a red run says which step to look at
@@ -119,6 +120,18 @@ jobs:
           # by writing a file over FTP and reading it back over HTTPS).
           server-dir: ./
           log-level: standard
+      - name: Upload again any file the host changed
+        # The step above uploads only what the build changed, so a file changed
+        # on the server between deploys would stay broken (the host emptied a
+        # lesson page on 18 November 2026). This compares every served file with
+        # the build and uploads again each one that is missing or differs.
+        # Verify production then checks everything, so this step only reports.
+        continue-on-error: true
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: bash scripts/ci/repair-drift.sh
 
   verify:
     name: Verify production
