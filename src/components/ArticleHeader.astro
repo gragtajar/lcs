@@ -24,10 +24,7 @@ interface Props {
 const { title, format, comingSoon, lesson } = Astro.props;
 ---
 
-<header
-  class={`ah ${comingSoon ? 'ah-soon' : ''}`}
-  data-article-id={!comingSoon && lesson ? lesson.id : undefined}
->
+<header class={`ah ${comingSoon ? 'ah-soon' : ''}`}>
   <h1 class="ah-title">{title}</h1>
   {
     /* One quiet line: what kind of lesson, how long, how fresh. The format leads
@@ -85,39 +82,6 @@ const { title, format, comingSoon, lesson } = Astro.props;
     )
   }
 </header>
-
-<script>
-  // Fire the `article-read` analytics event once the reader reaches the end of
-  // a published article. A sentinel is appended to the article column and
-  // observed; on first intersection we report the time spent on the page.
-  // No-op when analytics is uninitialised (no key / Do-Not-Track).
-  import { trackArticleRead } from '../lib/analytics';
-
-  const header = document.querySelector<HTMLElement>('.ah[data-article-id]');
-  const articleId = header?.dataset.articleId;
-  const column = document.querySelector('.article');
-
-  if (articleId && column) {
-    const startedAt = performance.now();
-    const sentinel = document.createElement('div');
-    sentinel.setAttribute('aria-hidden', 'true');
-    sentinel.style.height = '1px';
-    column.append(sentinel);
-
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        observer.disconnect();
-        trackArticleRead({
-          articleId,
-          locale: document.documentElement.lang || 'en',
-          timeOnPageMs: Math.round(performance.now() - startedAt),
-        });
-      }
-    });
-    observer.observe(sentinel);
-  }
-</script>
 
 <style>
   .ah {

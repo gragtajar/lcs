@@ -4,8 +4,9 @@
 // The host's injected script on 2026-11-07, when the Content-Security-Policy
 // (scripts/csp.mjs) began blocking it; Verify production checks its cookies
 // stay unset. These change it, so update
-// this page with them: turning on analytics (PUBLIC_CF_ANALYTICS_TOKEN, see
-// BaseLayout) or error tracking (SENTRY_DSN, see astro.config.mjs), changing
+// this page with them: adding analytics (the site has none; Amplitude and
+// Cloudflare Web Analytics were removed on 2026-12-12) or turning on error
+// tracking (SENTRY_DSN, see astro.config.mjs), changing
 // what public/feedback.php keeps, or adding anything that loads from another
 // site. Change `updated` with the words, not with the design.
 import InfoLayout from '../layouts/InfoLayout.astro';

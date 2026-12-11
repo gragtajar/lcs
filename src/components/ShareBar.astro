@@ -16,11 +16,10 @@ interface Props {
   url: string;
   title: string;
   description?: string;
-  articleId: string;
   variant?: 'compact' | 'full';
 }
 
-const { url, title, description, articleId, variant = 'compact' } = Astro.props;
+const { url, title, description, variant = 'compact' } = Astro.props;
 const links = buildShareLinks({ url, title });
 
 const platforms = [
@@ -63,7 +62,6 @@ const platforms = [
   data-url={url}
   data-title={title}
   data-desc={description ?? title}
-  data-article-id={articleId}
 >
   {
     variant === 'compact' ? (
@@ -156,7 +154,6 @@ const platforms = [
 
 <script>
   import { canNativeShare, invokeNativeShare, copyToClipboard } from '../lib/share';
-  import { trackArticleShare } from '../lib/analytics';
 
   function initShareBars(): void {
     document.querySelectorAll<HTMLElement>('[data-sharebar]').forEach((bar) => {
@@ -166,7 +163,6 @@ const platforms = [
       const url = bar.dataset.url || location.href;
       const title = bar.dataset.title || document.title;
       const text = bar.dataset.desc || title;
-      const articleId = bar.dataset.articleId || '';
 
       const live = bar.querySelector<HTMLElement>('[data-share-live]');
 
@@ -175,8 +171,7 @@ const platforms = [
       const fallback = bar.querySelector<HTMLElement>('[data-share-fallback]');
       trigger?.addEventListener('click', async () => {
         if (canNativeShare()) {
-          const ok = await invokeNativeShare({ title, text, url });
-          if (ok) trackArticleShare({ articleId, platform: 'native' });
+          await invokeNativeShare({ title, text, url });
         } else if (fallback) {
           const willOpen = fallback.hidden;
           fallback.hidden = !willOpen;
@@ -189,17 +184,9 @@ const platforms = [
       if (nativeOpt && canNativeShare()) {
         nativeOpt.hidden = false;
         nativeOpt.addEventListener('click', async () => {
-          const ok = await invokeNativeShare({ title, text, url });
-          if (ok) trackArticleShare({ articleId, platform: 'native' });
+          await invokeNativeShare({ title, text, url });
         });
       }
-
-      // Per-platform links still navigate; we just record the click.
-      bar.querySelectorAll<HTMLElement>('[data-platform]').forEach((node) => {
-        node.addEventListener('click', () => {
-          trackArticleShare({ articleId, platform: node.dataset.platform || 'unknown' });
-        });
-      });
 
       // Copy link: on success, flip the button's tooltip to "Link copied" and
       // force it visible for ~1.8s, then revert to "Copy link" so the next hover
@@ -208,7 +195,6 @@ const platforms = [
       let copyTimer: number | undefined;
       copyBtn?.addEventListener('click', async () => {
         const ok = await copyToClipboard(url);
-        if (ok) trackArticleShare({ articleId, platform: 'copy_link' });
         // A blocked clipboard (insecure context, permission denied) used to fail
         // silently; now the tooltip says so, the same way it confirms success.
         const label = ok

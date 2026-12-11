@@ -4,15 +4,6 @@ import { fetchWithTimeout } from '../../src/lib/fetch-with-timeout';
 import { NetworkTimeoutError } from '../../src/lib/errors';
 import { createLogger } from '../../src/lib/logger';
 import {
-  track,
-  trackArticleRead,
-  trackQuizAttempt,
-  trackRelatedLinkClick,
-  trackSearchQuery,
-  trackLanguageSwitch,
-  initAnalytics,
-} from '../../src/lib/analytics';
-import {
   READING_WPM,
   SEARCH_DEBOUNCE_MS,
   DEFAULT_FETCH_TIMEOUT_MS,
@@ -108,23 +99,6 @@ describe('createLogger()', () => {
   it('does not throw on error level (Sentry forwarding is guarded off in tests)', () => {
     const log = createLogger('lib.thing');
     expect(() => log.error('boom')).not.toThrow();
-  });
-});
-
-describe('analytics safe surface (uninitialised)', () => {
-  it('track and named helpers are no-ops that never throw', async () => {
-    expect(() => track('x', { a: 1 })).not.toThrow();
-    expect(() => trackArticleRead({ articleId: 'a', locale: 'en', timeOnPageMs: 1 })).not.toThrow();
-    expect(() =>
-      trackQuizAttempt({ articleId: 'a', questionId: 'q1', optionId: 'b', correct: true }),
-    ).not.toThrow();
-    expect(() => trackRelatedLinkClick({ fromArticleId: 'a', toArticleId: 'b' })).not.toThrow();
-    expect(() => trackSearchQuery({ query: 'honking', resultCount: 3 })).not.toThrow();
-    expect(() => trackLanguageSwitch({ from: 'en', to: 'hi' })).not.toThrow();
-  });
-
-  it('initAnalytics resolves and stays uninitialised without an API key', async () => {
-    await expect(initAnalytics()).resolves.toBeUndefined();
   });
 });
 

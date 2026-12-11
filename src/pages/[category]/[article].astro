@@ -187,7 +187,6 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
                 url={shareUrl}
                 title={lesson!.title}
                 description={lesson!.meta_description || lesson!.tldr[0]}
-                articleId={planned.id}
               />
 
               <TldrBox items={lesson!.tldr} />
@@ -216,7 +215,6 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
               {hasQuiz && (
                 <LessonQuiz
                   client:visible
-                  articleId={planned.id}
                   questions={lesson!.quiz!}
                   strings={{
                     title: t('quiz.title'),
@@ -239,7 +237,6 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
                 url={shareUrl}
                 title={lesson!.title}
                 description={lesson!.meta_description || lesson!.tldr[0]}
-                articleId={planned.id}
               />
             </>
           )
