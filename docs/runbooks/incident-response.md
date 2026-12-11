@@ -13,12 +13,11 @@ during the incident.
 
 ## Signals (where alerts come from)
 
-| Source                   | What it catches                | Where it pages                        |
-| ------------------------ | ------------------------------ | ------------------------------------- |
-| BetterStack              | Site unreachable, 5xx from CDN | Email + optional Slack                |
-| Sentry                   | Spike in client-side JS errors | Email on new error type, +10/hr alert |
-| Cloudflare Web Analytics | Drop in page views             | No alert; check dashboard weekly      |
-| Manual report (user)     | Anything the others miss       | Issue triaged via `[bug]` template    |
+| Source               | What it catches                | Where it pages                        |
+| -------------------- | ------------------------------ | ------------------------------------- |
+| BetterStack          | Site unreachable, 5xx from CDN | Email + optional Slack                |
+| Sentry               | Spike in client-side JS errors | Email on new error type, +10/hr alert |
+| Manual report (user) | Anything the others miss       | Issue triaged via `[bug]` template    |
 
 ## Triage
 

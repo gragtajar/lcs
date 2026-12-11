@@ -1,44 +1,14 @@
 # Observability setup runbook
 
-How to wire up the three observability surfaces this site uses — analytics,
-error monitoring, uptime — from blank account to receiving signal.
+How to wire up the two observability surfaces this site can use — error
+monitoring and uptime — from blank account to receiving signal. The site has no
+analytics: Cloudflare Web Analytics and Amplitude were removed on 2026-12-12.
 
-All three are on the free tier of their respective products. Total cost: $0.
-
----
-
-## 1. Cloudflare Web Analytics (page views, geographic distribution, Core Web Vitals)
-
-**Why this one:** cookie-free, GDPR-safe by default, collected and aggregated
-by Cloudflare. Replaces Google Analytics for our needs.
-
-### Setup
-
-1. Cloudflare dashboard → **Analytics & Logs → Web Analytics → Add a site**.
-2. Site domain: `learncivicsense.in`. Choose **Free** plan.
-3. After creation, copy the **Beacon token** (a hex string like
-   `abc123def4567890abc123def4567890`).
-4. Add to repo secrets: GitHub → Settings → Secrets and variables → Actions →
-   New repository secret:
-   - Name: `PUBLIC_CF_ANALYTICS_TOKEN`
-   - Value: the token from step 3
-5. (Locally) copy to `.env`: `PUBLIC_CF_ANALYTICS_TOKEN=<token>`
-6. Trigger a build. The beacon will be inlined into every page via
-   `BaseLayout.astro`.
-
-### Verifying
-
-Open a production page in an incognito window. Network tab should show a
-request to `static.cloudflareinsights.com/beacon.min.js`. Dashboard updates
-roughly every 60 seconds.
-
-### Removing
-
-Drop the env var. Next build ships zero analytics JS.
+Both are on the free tier of their respective products. Total cost: $0.
 
 ---
 
-## 2. Sentry (client-side JS errors in islands)
+## 1. Sentry (client-side JS errors in islands)
 
 **Why this one:** the interactive islands (ThemeMenu, SearchOverlay,
 SearchPage, TableOfContents, LessonQuiz) are the only places where runtime
@@ -76,7 +46,7 @@ Sentry → Alerts → Create alert. Recommended:
 
 ---
 
-## 3. BetterStack (uptime + status page)
+## 2. BetterStack (uptime + status page)
 
 **Why this one:** the build can be green and the site can still be down
 (DNS misconfigured, deploy never reached the host, etc). External pings
@@ -112,4 +82,4 @@ page during a planned deploy). Confirm email arrives within ~7 minutes
 ## Removing observability entirely
 
 Drop these env vars (locally + in CI). Next build ships without any of them.
-The site is fully functional analytics-free; it's just less observable.
+The site is fully functional without them; it's just less observable.

@@ -40,17 +40,12 @@ for byte, redirects, headers, and a browser pass on desktop and mobile in light
 and dark. See [`docs/runbooks/deploy.md`](./docs/runbooks/deploy.md);
 `/build-info.json` shows what is live.
 
-## Amplitude setup (Item 2)
+## Analytics
 
-Product analytics is env-gated and privacy-first (`src/lib/analytics.ts`):
-
-- Set `PUBLIC_AMPLITUDE_API_KEY` (from the Amplitude project) in `.env.local` / CI.
-- When the key is absent **or** the browser sends Do-Not-Track, Amplitude is
-  never initialised (zero analytics JS executes).
-- `defaultTracking` is off; we opt into a single, query-stripped page view plus
-  named events (`article-read`, `quiz-attempt`, `quiz-correct`,
-  `related-link-click`, `search-query`, `language-switch`). No PII is ever sent.
-- Do **not** enable session replay / Experiment without owner sign-off.
+The site has none. Amplitude and Cloudflare Web Analytics were wired in but never
+switched on, and were removed on 2026-12-12. Adding any analytics means updating
+the privacy page (`src/pages/privacy.astro`) and the Content-Security-Policy
+(`scripts/csp.mjs`) with it.
 
 ## Images (ImageKit)
 

@@ -4,7 +4,6 @@ import '../styles/fonts.css';
 import '../styles/global.css';
 import TopBar from '../components/TopBar.astro';
 import Footer from '../components/Footer.astro';
-import AnalyticsLoader from '../components/AnalyticsLoader.astro';
 import { t } from '../lib/i18n';
 import { buildMeta } from '../lib/seo';
 
@@ -51,12 +50,6 @@ const meta = buildMeta({
   ogTitle,
   ogDescription,
 });
-
-// Analytics: only inject the Cloudflare Web Analytics beacon when a token is
-// present in the build env. Local dev and forked PRs run without it. No deploy
-// sets it today, and the privacy page says there are no analytics: setting it
-// changes what the site collects, so update src/pages/privacy.astro with it.
-const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN as string | undefined;
 ---
 
 <!doctype html>
@@ -178,16 +171,6 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN as string | u
       crossorigin
     />
     <slot name="head" />
-
-    {
-      cfAnalyticsToken && (
-        <script
-          defer
-          src="https://static.cloudflareinsights.com/beacon.min.js"
-          data-cf-beacon={JSON.stringify({ token: cfAnalyticsToken })}
-        />
-      )
-    }
   </head>
   <body>
     <a href="#main" class="skip-link">Skip to content</a>
@@ -196,7 +179,6 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN as string | u
       <slot />
     </main>
     <Footer />
-    <AnalyticsLoader />
 
     <style>
       .main {

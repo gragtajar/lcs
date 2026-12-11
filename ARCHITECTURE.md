@@ -19,9 +19,8 @@ graph LR
 
 Deploys run from GitHub Actions (`docs/runbooks/deploy.md`): the full CI, an
 FTPS upload of that exact build, then live verification. Error tracking
-(Sentry) and analytics (Cloudflare Web Analytics) exist as code paths that
-stay off unless their keys are set; no deploy sets them (the privacy page says
-so). BetterStack uptime checks are described in
+(Sentry) exists as a code path that stays off unless its key is set; no deploy
+sets it (the privacy page says so). The site has no analytics. BetterStack uptime checks are described in
 `docs/runbooks/observability-setup.md`.
 
 ## Four layers, no surprises

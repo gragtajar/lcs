@@ -1,6 +1,5 @@
 import { useState } from 'preact/hooks';
 import { Check, X } from 'lucide-preact';
-import { trackQuizAttempt } from '../lib/analytics';
 
 interface QuizOption {
   id: string;
@@ -37,25 +36,15 @@ function fill(template: string, vars: Record<string, string | number>): string {
 export default function LessonQuiz({
   questions,
   strings,
-  articleId = '',
 }: {
   questions: QuizQuestion[];
   strings: Strings;
-  articleId?: string;
 }) {
   // One entry per question: the ids picked so far.
   const [picks, setPicks] = useState<Set<string>[]>(() => questions.map(() => new Set()));
 
   function pick(qIndex: number, id: string) {
     const q = questions[qIndex]!;
-    const option = q.options.find((o) => o.id === id);
-    // Analytics: report each option selection (no PII). No-op until initialised.
-    trackQuizAttempt({
-      articleId,
-      questionId: `q${qIndex + 1}`,
-      optionId: id,
-      correct: option?.correct === true,
-    });
     setPicks((prev) => {
       const next = prev.map((s) => new Set(s));
       const set = next[qIndex]!;
