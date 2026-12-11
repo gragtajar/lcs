@@ -9,8 +9,10 @@ green. Never push to `main` directly.
 1. Branch off `main`: `feat/…`, `fix/…`, `chore/…`, `docs/…`, `ci/…`, or `content/…`.
 2. Commit (husky runs lint-staged + commitlint; subject must be sentence-case).
 3. Push the branch as gragtajar; open the PR with `gh pr create`.
-4. Merge with a merge commit once green (`gh pr merge --merge --delete-branch`).
-   In `lcs`, green means every CI check on the PR. `lcs-content` and
+4. Merge with a merge commit once green. In `lcs`, turn on auto-merge right
+   after opening the PR (`gh pr merge N --auto --merge --delete-branch`):
+   `main` requires all seven CI checks (since 2026-12-12), so GitHub merges
+   the PR only once every one is green. `lcs-content` and
    `lcs-workflow` are private on GitHub Free, which offers neither auto-merge
    nor branch protection there, and they have no CI: merge after verifying.
 5. Never force-push; never push secrets.
@@ -20,7 +22,8 @@ green. Never push to `main` directly.
 git credential cannot read the private repos: fetch and push with
 `https://gragtajar:$(gh auth token)@github.com/gragtajar/<repo>.git` after
 `gh auth switch --user gragtajar`, then switch back. `lcs`'s `main` requires a
-PR (no required reviews or status checks are configured).
+PR and the seven CI checks (no reviews); auto-merge is on for the repo
+(docs/runbooks/branch-protection.md).
 
 **Commit identity gotcha:** the GitHub account has email-privacy on, so commits
 must use the noreply email or pushes are rejected (`GH007`). All repos are

@@ -14,7 +14,9 @@ red. The decision record is [ADR 008](../adrs/008-godaddy-cpanel-hosting.md).
 | Anything else, or right now               | start it by hand (below)                           |
 
 Every change to any of the three repos goes through a pull request. In `lcs`
-the pull request runs **CI**; merge it only when every check is green.
+the pull request runs **CI**, and `main` requires all seven checks: with
+auto-merge on, GitHub merges the PR once every one is green
+([branch-protection.md](./branch-protection.md)).
 
 Content sync is scheduled every 15 minutes, but GitHub drops scheduled runs
 under load: in September 2026 it ran every 2.5–6 hours (12 runs in 48 hours).

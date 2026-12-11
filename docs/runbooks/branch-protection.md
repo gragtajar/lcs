@@ -1,51 +1,70 @@
 # Branch protection on `main`
 
-GitHub settings can't be set in code, so this is the runbook for configuring
-them once after merging the CI workflows.
+## What is configured (since 2026-12-12)
 
-## One-time setup
+GitHub settings can't be set in code. These are the live settings of
+`gragtajar/lcs`; the commands below show and re-apply them.
 
-GitHub repo → **Settings → Branches → Branch protection rules → Add rule**:
+- **Require a pull request before merging**, with no required approvals (one
+  owner, who merges their own PRs).
+- **Require status checks to pass before merging**, all seven jobs of the CI
+  workflow, from GitHub Actions:
+  - `Lint, typecheck, build`
+  - `Content lint`
+  - `Feedback endpoint (PHP)`
+  - `E2E (desktop + mobile, light + dark)`
+  - `Lighthouse (desktop)`
+  - `Lighthouse (mobile)`
+  - `Size limit`
+- **Branches need not be up to date** (`strict: false`): auto-merge does not
+  update a branch by itself, and a PR whose base moved still deploys only
+  after the whole CI runs again on `main` (Deploy production).
+- **Allow auto-merge** (repo setting). Open a PR, then
+  `gh pr merge N --auto --merge --delete-branch`: GitHub merges it with a merge
+  commit once every required check is green, and deletes the branch.
+- Force pushes and deletion of `main` are blocked. Administrators are not
+  held to the rule (`enforce_admins: false`); don't use the override.
 
-- **Branch name pattern:** `main`
-- **Require a pull request before merging**
-  - Require approvals: 1
-  - Dismiss stale approvals when new commits are pushed
-  - Require review from Code Owners
-- **Require status checks to pass before merging**
-  - Require branches to be up to date before merging
-  - Required checks (add as each lands):
-    - `Lint, typecheck, build`
-    - `Content lint` (optional — currently a soft-fail when content repo missing)
-    - `E2E smoke tests` (PR 4)
-    - `Lighthouse CI` (PR 3)
-- **Require conversation resolution before merging**
-- **Require linear history**
-- **Include administrators** — yes, hold yourself to the same standard
-- **Restrict force pushes** — yes
-- **Restrict deletions** — yes
+Every CI job runs on every pull request (no path filters), so a required check
+can never wait for a job that doesn't run. A new CI job must be added here too,
+or it won't block a merge.
 
 ## Why each setting matters
 
-| Setting                     | Why                                                                                                                  |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Require PR                  | Forces every change through code review (even your own)                                                              |
-| Approvals = 1               | At launch this is you reviewing your own PRs (LGTM workflow); raise to ≥1 external reviewer when contributors arrive |
-| Dismiss stale approvals     | Approve was for the previous code; new commits should be re-reviewed                                                 |
-| Require Code Owners         | CODEOWNERS in `.github/` routes notifications                                                                        |
-| Require status checks pass  | Lint/build/test failures cannot be bypassed without admin override                                                   |
-| Require branches up-to-date | Stops the "merged green, but stale base" foot-gun                                                                    |
-| Require linear history      | Keeps `git log --oneline` readable; force-rebase before merge                                                        |
-| Include administrators      | The discipline is the point — opt-out defeats it                                                                     |
-| Restrict force pushes       | Prevents rewriting public history                                                                                    |
+| Setting                      | Why                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| Require PR                   | Every change goes through CI before it reaches `main`, and so production  |
+| Required checks (all seven)  | A red check can't merge; without them, auto-merge would merge immediately |
+| Auto-merge                   | The PR merges itself the moment it is green, with no one watching the run |
+| Not strict                   | No forced rebases; `main` is tested again in full before every deploy     |
+| No force pushes or deletions | History on `main` can't be rewritten or lost                              |
 
-## Verifying the rule is on
+## Verifying the settings
 
 ```bash
-gh api repos/gragtajar/lcs/branches/main/protection | jq '.required_status_checks, .required_pull_request_reviews'
+gh api repos/gragtajar/lcs --jq '{allow_auto_merge}'
+gh api repos/gragtajar/lcs/branches/main/protection \
+  --jq '{checks: [.required_status_checks.checks[].context], strict: .required_status_checks.strict}'
 ```
 
-Should return the configured checks and review requirements.
+To re-apply the required checks (as gragtajar):
+
+```bash
+gh api -X PATCH repos/gragtajar/lcs -F allow_auto_merge=true
+gh api -X PATCH repos/gragtajar/lcs/branches/main/protection/required_status_checks --input - <<'JSON'
+{"strict": false, "checks": [
+  {"context": "Lint, typecheck, build", "app_id": 15368},
+  {"context": "Content lint", "app_id": 15368},
+  {"context": "Feedback endpoint (PHP)", "app_id": 15368},
+  {"context": "E2E (desktop + mobile, light + dark)", "app_id": 15368},
+  {"context": "Lighthouse (desktop)", "app_id": 15368},
+  {"context": "Lighthouse (mobile)", "app_id": 15368},
+  {"context": "Size limit", "app_id": 15368}
+]}
+JSON
+```
+
+(`15368` is GitHub Actions' app id, so only Actions can satisfy the checks.)
 
 ## When CI is red and you must merge
 
