@@ -260,6 +260,7 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
     margin-inline: auto;
     padding: var(--space-5) var(--space-4) var(--space-7);
   }
+
   @media (min-width: 768px) {
     .article-page {
       padding-inline: var(--space-6);
@@ -275,6 +276,7 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
     gap: var(--space-6);
     margin-top: var(--space-3);
   }
+
   @media (min-width: 1024px) {
     .article-grid {
       grid-template-columns: minmax(0, var(--width-reading)) var(--width-toc);
@@ -295,6 +297,7 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
   .toc-side {
     display: none;
   }
+
   @media (min-width: 1024px) {
     .toc-side {
       display: block;
@@ -313,6 +316,7 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
     border-top: 1px solid var(--color-border);
     border-bottom: 1px solid var(--color-border);
   }
+
   @media (min-width: 1024px) {
     .toc-mobile {
       display: none;
@@ -557,6 +561,7 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
     border-radius: var(--radius-lg);
     scroll-margin-top: calc(var(--topbar-h) + var(--space-4));
   }
+
   @media (min-width: 768px) {
     :global(.quiz) {
       padding: var(--space-6);
@@ -639,11 +644,11 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
   }
   :global(.quiz-opt.correct .quiz-opt-marker) {
     background: var(--color-success);
-    color: #fff;
+    color: var(--color-on-status);
   }
   :global(.quiz-opt.wrong .quiz-opt-marker) {
     background: var(--color-warning);
-    color: #fff;
+    color: var(--color-on-status);
   }
   /* The verdict (Lucide check / x) at the letter's size, stroked heavier so it
      holds up small on the coloured disc. */

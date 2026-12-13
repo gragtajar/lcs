@@ -62,11 +62,13 @@ const { chips, lessonCount, clusterCount } = Astro.props;
     display: grid;
     gap: var(--space-6);
   }
+
   @media (min-width: 768px) {
     .hero {
       padding-inline: var(--space-6);
     }
   }
+
   @media (min-width: 960px) {
     .hero {
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);

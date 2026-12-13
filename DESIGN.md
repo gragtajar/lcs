@@ -18,6 +18,8 @@ colors:
   accent-soft: '#f6e9db'
   warning: '#a35304'
   success: '#2e7d5b'
+  on-status: '#ffffff'
+  scrim: '#00000073'
   focus: '#0e6e62'
   logo-ink: '#232323'
   logo-paper: '#e8e8e7'
@@ -37,6 +39,7 @@ colors:
   dark-accent-soft: '#3a2c1b'
   dark-warning: '#e0a35c'
   dark-success: '#5bbe8c'
+  dark-on-status: '#171613'
   dark-focus: '#6bb5a2'
   dark-logo-ink: '#e8e8e7'
   dark-logo-paper: '#232323'
@@ -170,7 +173,13 @@ for "not yet" and "not right", and fourteen topic inks.
 - **Amber** has two jobs. As accent it marks what cannot be read yet: the
   coming-soon chip, the Hindi entry in the language menu. As warning (the
   same colour) it marks what is not right: a wrong quiz answer, the feedback
-  form's error box. It never marks a topic or decorates.
+  form's error box. It never marks a topic or decorates. The tick or cross on a
+  success or warning fill uses on-status: white in light mode, near-black in
+  dark, where the fills are light.
+- **Scrim**: black at 45% dims the page behind the search panel, in both
+  themes.
+- **No raw colours outside tokens.css**: Stylelint fails a hex value, a
+  colour name or a colour function anywhere else.
 
 ### Neutral
 
