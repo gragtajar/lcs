@@ -47,7 +47,7 @@
   "devDependencies": {
     "@commitlint/cli": "^19.6.0",
     "@commitlint/config-conventional": "^19.6.0",
-    "@playwright/test": "^1.49.1",
+    "@playwright/test": "^1.66.0",
     "@size-limit/file": "^11.1.6",
     "@types/js-yaml": "^4.0.9",
     "@typescript-eslint/eslint-plugin": "^7.18.0",
