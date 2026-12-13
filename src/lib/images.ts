@@ -10,6 +10,7 @@
 
 import { imagekitUrl } from './imagekit';
 import articleImagesData from '../data/article-images.json' with { type: 'json' };
+import articleLqipData from '../data/article-lqip.json' with { type: 'json' };
 
 export type ImageVariant = 'hero' | 'og';
 
@@ -20,6 +21,8 @@ const FALLBACK_PATH = '/og-image.png';
 
 /** article id -> ImageKit file path. */
 const registry: Record<string, string> = articleImagesData.images;
+/** article id -> blurred 24px WebP preview as a data: URI (scripts/sync-lqip.mjs). */
+const previews: Record<string, string> = articleLqipData.images;
 
 /** Single-URL width per variant (the CDN resizes the one source to this width). */
 const VARIANT_WIDTH: Record<ImageVariant, number> = {
@@ -107,6 +110,19 @@ const THUMB_FALLBACK_WIDTH = 320;
 export interface ArticleThumb {
   src: string;
   srcset: string;
+  /** The picture's blurred preview, shown in its frame until it loads. */
+  preview?: string;
+}
+
+/**
+ * A blurred 24px preview of the article's picture as a data: URI (about 140
+ * characters), shown in its frame until the picture loads; undefined when the
+ * article has no picture or no preview (see scripts/sync-lqip.mjs).
+ */
+export function getArticlePreview(articleId: string): string | undefined {
+  return Object.prototype.hasOwnProperty.call(previews, articleId)
+    ? previews[articleId]
+    : undefined;
 }
 
 /** A lesson row's picture, or undefined when the article has no uploaded image. */
@@ -117,5 +133,6 @@ export function getArticleThumb(articleId: string): ArticleThumb | undefined {
   return {
     src: at(THUMB_FALLBACK_WIDTH),
     srcset: THUMB_WIDTHS.map((w) => `${at(w)} ${w}w`).join(', '),
+    preview: getArticlePreview(articleId),
   };
 }

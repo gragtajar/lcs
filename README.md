@@ -62,12 +62,20 @@ secret) and the lesson shows it. Without the key the committed
 
 | Where                                                   | Shown at                        | Served                   |
 | ------------------------------------------------------- | ------------------------------- | ------------------------ |
-| Lesson page hero                                        | reading column                  | `srcset` 400–1600w, auto |
-| Row thumbnail: lesson lists, homepage lead, search page | up to 240px, 16:9, on the right | 320w (1x), 640w (2x)     |
+| Lesson page hero                                        | reading column                  | `srcset` 400–1280w, auto |
+| Row thumbnail: lesson lists, homepage lead, search page | up to 240px, 16:9, on the right | `srcset` 240–560w, auto  |
 | Social card (`og:image`)                                | 1200×630                        | JPEG, q80                |
 
 A lesson without an illustration shows no image slot. Its social card falls
-back to `public/placeholders/default-article.svg`.
+back to the site's share image, `public/og-image.png`.
+
+Until a picture loads, its frame shows a blurred 24px preview of it, inlined
+in the page (about 140 characters; the lesson hero, list rows and homepage
+leads). The previews live in `src/data/article-lqip.json`, which
+`scripts/sync-lqip.mjs` keeps up to date during the build: a new picture gets
+one at its first build, with no key needed. After re-uploading a picture under
+the same name, run `npm run sync:lqip -- --refresh` and commit the file. A
+picture with transparent pixels gets no preview (it would show through).
 
 ## Where to read next
 

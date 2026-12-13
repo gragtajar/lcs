@@ -330,8 +330,11 @@ or the 404 page). The footer holds About, Feedback, Privacy and Terms.
 A hairline row: the title (21px, weight 600), an excerpt, and "Format · N min
 read", with the lesson's illustration on the right, up to 240px wide (16:9).
 On phones (up to 559px) the title runs full width and the picture sits beside
-the excerpt and meta line, 40% wide. Pictures load as the reader scrolls,
-behind a plain tinted frame.
+the excerpt and meta line, 40% wide. Pictures load as the reader scrolls.
+Until one arrives, its frame shows a blurred 24px preview of it, inlined in
+the page (about 140 characters); so do the lesson page's picture and a
+homepage topic's lead picture. Where there is no preview, the frame shows the
+plain tint.
 
 ## Do's and Don'ts
 
