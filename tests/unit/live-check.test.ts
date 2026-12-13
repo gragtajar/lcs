@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { judge, lessonLinks, assetLinks, EXTRA_PAGES } from '../../scripts/live-check.mjs';
+import {
+  judge,
+  judgeSitemap,
+  pageLinks,
+  assetLinks,
+  importLinks,
+  EXTRA_PAGES,
+} from '../../scripts/live-check.mjs';
 
 // Live check (scripts/live-check.mjs, run by .github/workflows/live-check.yml)
 // decides whether a live page is whole, broken (a deploy repairs it) or
@@ -34,11 +41,16 @@ describe('Live check', () => {
     expect(judge(200, '', false).verdict).toBe('broken');
   });
 
-  it('finds every lesson linked from /topics/ and the files a page loads', () => {
+  it('finds every page linked from /topics/ and the files a page loads', () => {
     const topics =
       '<a href="/traffic/the-case-against-honking/">x</a><a href="/traffic/">t</a>' +
-      '<a href="/about/">a</a><a href="/traffic/the-case-against-honking/">again</a>';
-    expect(lessonLinks(topics)).toEqual(['/traffic/the-case-against-honking/']);
+      '<a href="/about/">a</a><a href="/traffic/the-case-against-honking/">again</a>' +
+      '<a href="https://example.com/x/">out</a><a href="/traffic/#top">anchor</a>';
+    expect(pageLinks(topics)).toEqual([
+      '/traffic/the-case-against-honking/',
+      '/traffic/',
+      '/about/',
+    ]);
     const html =
       '<link rel="stylesheet" href="/_astro/index.Ab1.css"><script type="module" src="/_astro/page.Cd2.js"></script>' +
       '<link rel="preload" href="/fonts/hind-400.woff2"><img src="https://ik.imagekit.io/civic/x.png">';
@@ -49,9 +61,32 @@ describe('Live check', () => {
     ]);
   });
 
+  it("also loads the islands' bundles and the scripts they import", () => {
+    const island =
+      '<astro-island component-url="/_astro/SearchOverlay.Ab1.js" renderer-url="/_astro/client.Cd2.js"></astro-island>';
+    expect(assetLinks(island)).toEqual(['/_astro/SearchOverlay.Ab1.js', '/_astro/client.Cd2.js']);
+    const js =
+      'import{a as b}from"./hooks.module.Dk1.js";import("./search.CE8.js");x="/_astro/p.Z9.js"';
+    expect(importLinks(js)).toEqual([
+      '/_astro/hooks.module.Dk1.js',
+      '/_astro/search.CE8.js',
+      '/_astro/p.Z9.js',
+    ]);
+  });
+
+  it('calls an empty, cut-off or missing sitemap broken, and the bot check unreachable', () => {
+    const xml = '<?xml version="1.0"?><urlset><url><loc>https://x/</loc></url></urlset>\n';
+    expect(judgeSitemap(200, xml).verdict).toBe('whole');
+    expect(judgeSitemap(200, '').verdict).toBe('broken');
+    expect(judgeSitemap(200, xml.slice(0, 40)).verdict).toBe('broken');
+    expect(judgeSitemap(404, 'Not found').verdict).toBe('broken');
+    expect(judgeSitemap(200, '<title>One moment, please...</title>').verdict).toBe('unreachable');
+    expect(judgeSitemap(0, '').verdict).toBe('unreachable');
+  });
+
   it('also checks the pages kept out of search', () => {
     expect(EXTRA_PAGES).toEqual(
-      expect.arrayContaining(['/', '/search/', '/visitors/', '/404.html']),
+      expect.arrayContaining(['/', '/search/', '/visitors/', '/about/', '/terms/', '/404.html']),
     );
   });
 });

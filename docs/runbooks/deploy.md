@@ -84,10 +84,15 @@ Open the failed run and look at which job failed.
   failed, and the `production-report` artifact holds the Playwright report and
   screenshots. A single network flake passes on "Re-run failed jobs"; anything
   else needs a fix, or a rollback ([rollback.md](./rollback.md)).
-- **"Host bot check"** (Verify production stops with exit code 3): the host
-  answered GitHub's runner with its bot check instead of the site, so nothing
-  could be verified (see Known host behaviour). The upload itself is fine.
-  Re-run the failed job later; a new runner usually gets through.
+- **"Host bot check"** (Verify production ends with exit code 3): no real
+  problem was found, but the host answered some of GitHub's requests with its
+  bot check instead of the site, so those could not be verified (see Known
+  host behaviour). The upload itself is fine. Re-run the failed job later; a
+  new runner usually gets through. Real problems are always listed (exit 1),
+  even when some answers were the bot check.
+- **Connect timeout** (`ConnectTimeoutError` in the log): the host refused
+  connections from that runner (seen twice on 11 Dec, for HTTP and for FTPS).
+  Re-run the failed job.
 
 Content sync tries each content state once. If a content deploy failed, fix the
 cause and re-run the deploy by hand; the next sync check continues from there.
@@ -95,15 +100,18 @@ cause and re-run the deploy by hand; the next sync check continues from there.
 ## Live check
 
 Deploys check every file, but between deploys only **Live check**
-(`.github/workflows/live-check.yml`, every 6 hours, or by hand) looks at the
-site. It fetches every page (the live sitemap, every lesson on `/topics/`, and
-the pages kept out of search) and every script, stylesheet and font they load
-(`scripts/live-check.mjs`).
+(`.github/workflows/live-check.yml`, or by hand) looks at the site. It is
+scheduled every 6 hours, but GitHub skips scheduled runs under load: in its
+first 33 hours it ran once on schedule (Content sync, scheduled every 15
+minutes, ran 3 times in the same hours). It fetches the sitemap, every page in
+it, every page `/topics/` links to, the info pages and the pages kept out of
+search, and every script, stylesheet and font they load, the islands' bundles
+and the scripts they import included (`scripts/live-check.mjs`).
 
-- A page that is empty, cut off (no `</html>`) or missing starts **Deploy
+- A page (or the sitemap) that is empty, cut off or missing starts **Deploy
   production**, which uploads it again, and the Live check run turns red.
-- A page that does not answer (timeout, 5xx) is only reported: a deploy would
-  not fix a slow or down host.
+- An address that does not answer (timeout, 5xx) or answers with the host's
+  bot check is only reported: a deploy would not fix that.
 
 To run it on this machine: `node scripts/live-check.mjs` (exit 1 when anything
 is broken).
@@ -137,11 +145,13 @@ feedback] …`, and the owner's Gmail filter on that subject ("Never send it
   reload after 5 seconds) instead of the file. Readers in a browser pass it,
   and requests from the owner's laptop have never seen it. It explains Content
   sync's timeouts (11 and 20 Nov) and its JSON error on 9 Dec, and a Verify
-  production run that waited 25 minutes on 11 Dec. Every script that reads
-  the live site now recognises it (`isHostChallenge` in
-  `scripts/host-injection.mjs`) and times out after 30 s: verification stops
-  with exit code 3, the repair step skips, Live check reports "unreachable",
-  IndexNow leaves those pages out. Content sync does not handle it yet. Asking
+  production run that waited 25 minutes on 11 Dec. Every request the deploy
+  scripts and Live check make now times out after 30 s, and they recognise the
+  bot check (`isHostChallenge` in `scripts/host-injection.mjs`): verification
+  never counts it as a problem and ends with exit code 3 when it was the only
+  one; the repair step still uploads files with real mismatches and skips
+  otherwise; Live check reports "unreachable"; IndexNow leaves those pages out.
+  Content sync does not handle it yet. Asking
   GoDaddy support to stop challenging GitHub's addresses, or a CDN in front of
   the host, would remove it.
 - Files can change on the server between deploys. On 18 November 2026 the
