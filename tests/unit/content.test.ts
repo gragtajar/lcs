@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import {
   loadTaxonomy,
   getNavCategories,
@@ -15,6 +18,7 @@ import {
   trimmedString,
   optionalTrimmedString,
   normaliseDate,
+  parseLessonFile,
   type NavCategory,
   type PlannedArticle,
 } from '../../src/lib/content';
@@ -184,8 +188,23 @@ describe('loadLessonForArticle()', () => {
     expect(typeof lesson!.meta_description).toBe('string');
     expect(['undefined', 'string']).toContain(typeof lesson!.og_title);
     expect(['undefined', 'string']).toContain(typeof lesson!.og_description);
-    // image_alt describes the illustration when authored; never an empty string.
-    if (lesson!.image_alt !== undefined) expect(lesson!.image_alt.length).toBeGreaterThan(0);
+  });
+
+  it("reads a lesson file's image_alt, trimmed, and leaves it out when absent or blank", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'lcs-lesson-'));
+    const write = (name: string, extra: string) => {
+      const file = path.join(dir, name);
+      writeFileSync(
+        file,
+        `---\nid: traffic-901\nslug: a-fixture\ntitle: A fixture lesson\nstatus: published\n${extra}---\nBody.\n`,
+      );
+      return parseLessonFile(file, name, 'en');
+    };
+    expect(
+      write('with.en.md', 'image_alt: "  A traveller kneels at bag drop.  "\n')!.image_alt,
+    ).toBe('A traveller kneels at bag drop.');
+    expect(write('without.en.md', '')!.image_alt).toBeUndefined();
+    expect(write('blank.en.md', 'image_alt: "   "\n')!.image_alt).toBeUndefined();
   });
 
   it('returns null for a coming-soon (unwritten) article', () => {
