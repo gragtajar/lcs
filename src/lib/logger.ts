@@ -3,7 +3,7 @@
 // Browser-safe: Sentry forwarding only runs in the browser in production, so
 // importing this from build-time code is harmless (it just logs to console).
 
-import type { SeverityLevel } from '@sentry/core';
+import type { SeverityLevel } from '@sentry/astro';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 type LogContext = Record<string, unknown>;
@@ -39,7 +39,7 @@ async function forwardToSentry(
   // Sentry SDK out of any server/build bundle that imports this logger.
   if (!inBrowser() || !import.meta.env.PROD) return;
   try {
-    const sentry = await import('@sentry/browser');
+    const sentry = await import('@sentry/astro');
     if (level === 'error') {
       sentry.captureException(new Error(message), { extra: payload });
     } else {

@@ -20,15 +20,6 @@ export interface ShareLinks {
   email: string;
 }
 
-export type SharePlatform =
-  | 'native'
-  | 'whatsapp'
-  | 'twitter'
-  | 'linkedin'
-  | 'telegram'
-  | 'email'
-  | 'copy_link';
-
 /** Build per-platform share-intent URLs (all params percent-encoded). */
 export function buildShareLinks({ url, title }: ShareTarget): ShareLinks {
   const u = encodeURIComponent(url);

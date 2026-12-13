@@ -1,0 +1,14 @@
+// knip: finds unused files, exports, types and dependencies. Runs in CI's
+// "Lint, typecheck, build" job (npm run knip). It reads the entry points of
+// Astro, Vitest, Playwright, ESLint and the npm scripts by itself.
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Vendored agent skills, not our code.
+  "ignore": [".claude/**"],
+  // A system binary: scripts/test-feedback-endpoint.mjs runs the PHP endpoint.
+  "ignoreBinaries": ["php"],
+  // Pagefind writes this file after the build; /search/ imports it at run time.
+  "ignoreUnresolved": ["/pagefind/pagefind.js"],
+  // An export also used inside its own file is not dead code.
+  "ignoreExportsUsedInFile": true,
+}
