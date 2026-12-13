@@ -17,9 +17,12 @@
 //   node scripts/verify-deploy.mjs --origin http://localhost:4322 --no-policy
 //     (against `npm run preview`: file checks only; the policy is Apache's)
 //
-// Exit codes: 0 verified, 1 problems found, 3 the host answered with its bot
-// check instead of the site (scripts/host-injection.mjs), so this runner could
-// not verify anything: re-run the job later.
+// Exit codes: 0 verified; 1 problems found (real ones: the answers they come
+// from were the site, not the host's bot check); 3 no problem found, but the
+// host answered some requests with its bot check (scripts/host-injection.mjs),
+// so those could not be verified: re-run the job later. A bot-check answer is
+// never counted as a problem, and never stops the real problems being listed
+// (or written to --repair-list).
 //
 //   node scripts/verify-deploy.mjs --no-policy --repair-list drift.txt
 //     (also writes, one per line, the dist/ paths of files that are missing or
@@ -43,7 +46,9 @@ const ORIGIN = opt('origin', 'https://learncivicsense.in').replace(/\/+$/, '');
 const POLICY = !argv.includes('--no-policy');
 const REPAIR_LIST = opt('repair-list', '');
 const CONCURRENCY = 6;
-const BUST = `verify=${process.env.GITHUB_RUN_ID ?? Date.now()}`;
+// Unique per invocation: the check after a repair must not be served a cached
+// copy of the answer the check before it got.
+const BUST = `verify=${process.env.GITHUB_RUN_ID ?? 'local'}-${Date.now()}`;
 
 const TYPES = {
   '.html': /^text\/html/,
@@ -67,22 +72,30 @@ const failures = [];
 const fail = (msg) => failures.push(msg);
 // dist/ paths of files missing from the server or served with other bytes.
 const repairable = new Set();
-// Files the host answered with its bot check instead of the file.
+// Requests the host answered with its bot check instead of the site.
 let challenged = 0;
 const CHALLENGED_EXIT = 3;
-function stopChallenged(count) {
-  const note = `The host answered ${count} request(s) with its bot check ("One moment, please...") instead of the site, so this runner cannot verify the live site. Nothing was judged. Re-run the job later (Re-run failed jobs); see docs/runbooks/deploy.md.`;
+/** Thrown when the host's bot check answers instead of the site. */
+class HostChallenge extends Error {
+  constructor(url) {
+    super(`the host's bot check answered instead of the site (${url})`);
+  }
+}
+function noteChallenged(whatWasLeft) {
+  const note = `The host answered ${challenged} request(s) with its bot check ("One moment, please...") instead of the site, so ${whatWasLeft} could not be verified from this runner. Re-run the job later (Re-run failed jobs); see docs/runbooks/deploy.md.`;
   console.error(note);
-  if (process.env.GITHUB_ACTIONS) console.log(`::error title=Host bot check::${note}`);
-  process.exit(CHALLENGED_EXIT);
+  // Called by the repair step (--repair-list), this is not the final verdict.
+  const level = REPAIR_LIST ? 'warning' : 'error';
+  if (process.env.GITHUB_ACTIONS) console.log(`::${level} title=Host bot check::${note}`);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 async function request(url, init = {}, tries = 3) {
+  let res;
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(url, {
+      res = await fetch(url, {
         redirect: 'manual',
         // A host that holds a connection open must not stall the run: on
         // 2026-12-11 a run waited 25 minutes on its bot check.
@@ -94,12 +107,17 @@ async function request(url, init = {}, tries = 3) {
         await sleep(1500 * attempt);
         continue;
       }
-      return res;
+      break;
     } catch (err) {
       if (attempt >= tries) throw err;
       await sleep(1500 * attempt);
     }
   }
+  // The bot check comes back as an HTML page with status 200.
+  if (res.status === 200 && /text\/html/.test(res.headers.get('content-type') ?? '')) {
+    if (isHostChallenge(await res.clone().text())) throw new HostChallenge(url);
+  }
+  return res;
 }
 
 /**
@@ -139,7 +157,13 @@ function compareHtml(body, local) {
 async function checkFile(rel) {
   const local = await readFile(path.join(DIST, rel));
   const urlPath = urlPathFor(rel);
-  const res = await request(`${ORIGIN}${urlPath}?${BUST}`);
+  let res;
+  try {
+    res = await request(`${ORIGIN}${urlPath}?${BUST}`);
+  } catch (err) {
+    if (err instanceof HostChallenge) return void challenged++;
+    throw err;
+  }
   if (res.status !== 200) {
     repairable.add(rel);
     return fail(`${urlPath}: HTTP ${res.status}`);
@@ -174,7 +198,8 @@ async function inPool(items, fn, label) {
       try {
         await fn(item);
       } catch (err) {
-        fail(`${label(item)}: ${err.message}`);
+        if (err instanceof HostChallenge) challenged++;
+        else fail(`${label(item)}: ${err.message}`);
       }
       done++;
       if (done % 100 === 0) console.log(`  ${done}/${items.length} checked`);
@@ -221,9 +246,11 @@ function rawRequest(url, { method = 'GET', headers = {}, body } = {}) {
       (res) => {
         const chunks = [];
         res.on('data', (c) => chunks.push(c));
-        res.on('end', () =>
-          resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }),
-        );
+        res.on('end', () => {
+          const buf = Buffer.concat(chunks);
+          if (res.statusCode === 200 && isHostChallenge(buf)) reject(new HostChallenge(url));
+          else resolve({ status: res.statusCode, headers: res.headers, body: buf });
+        });
       },
     );
     req.on('error', reject);
@@ -407,19 +434,43 @@ const started = Date.now();
 console.log(
   `Verifying ${ORIGIN} against ${DIST}/ ${POLICY ? '(files + Apache policy)' : '(files only)'}`,
 );
-const live = await request(`${ORIGIN}/build-info.json?${BUST}`);
-const liveText = live.status === 200 ? await live.text() : '';
-if (isHostChallenge(liveText)) stopChallenged(1);
-if (live.status === 200) console.log(`Live build: ${liveText.trim()}`);
+let liveText = '';
+try {
+  const live = await request(`${ORIGIN}/build-info.json?${BUST}`);
+  liveText = live.status === 200 ? await live.text() : '';
+} catch (err) {
+  if (!(err instanceof HostChallenge)) throw err;
+  challenged++;
+}
+// /build-info.json is JSON; a bot check there is the host's page, served
+// whatever the type, and means this runner cannot see the site at all.
+if (challenged || isHostChallenge(liveText)) {
+  challenged ||= 1;
+  noteChallenged('the live site');
+  process.exit(CHALLENGED_EXIT);
+}
+if (liveText) console.log(`Live build: ${liveText.trim()}`);
 
 const count = await checkFiles();
-if (challenged) stopChallenged(challenged);
 if (hostInjected) {
   const note = `${hostInjected} HTML page(s) are served with GoDaddy's injected monitoring script (img1.wsimg.com/traffic-assets/js/tccl.min.js) before </html>; apart from that they match the build byte for byte. Opting out is done through GoDaddy support.`;
   console.log(note);
   if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Host injects a script::${note}`);
 }
-if (POLICY) await checkPolicy(await walk(DIST));
+// The policy is judged only when the files were seen: once the host is
+// answering with its bot check, a redirect or 404 check would fail for that
+// reason, not for a real one.
+let policySkipped = false;
+if (POLICY && !challenged) {
+  try {
+    await checkPolicy(await walk(DIST));
+  } catch (err) {
+    if (!(err instanceof HostChallenge)) throw err;
+    challenged++;
+  }
+} else if (POLICY) {
+  policySkipped = true;
+}
 if (REPAIR_LIST) {
   const list = [...repairable].sort();
   await writeFile(REPAIR_LIST, list.length ? `${list.join('\n')}\n` : '');
@@ -429,7 +480,14 @@ const secs = ((Date.now() - started) / 1000).toFixed(1);
 if (failures.length) {
   console.error(`\n${failures.length} problem(s) after checking ${count} files in ${secs}s:`);
   for (const f of failures.slice(0, 100)) console.error(`  ✗ ${f}`);
+  if (challenged) {
+    noteChallenged(policySkipped ? 'those files and the Apache policy' : 'those requests');
+  }
   process.exit(1);
+}
+if (challenged) {
+  noteChallenged(policySkipped ? 'those files and the Apache policy' : 'those requests');
+  process.exit(CHALLENGED_EXIT);
 }
 console.log(
   `\n✓ ${count} files served byte-for-byte${POLICY ? ', redirects (old addresses included), the 404 page for missing addresses, the feedback endpoint’s guards, hidden files, headers, caching and compression as configured' : ''} (${secs}s)`,

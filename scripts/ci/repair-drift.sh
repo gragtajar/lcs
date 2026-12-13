@@ -22,9 +22,11 @@ set -euo pipefail
 
 list="${RUNNER_TEMP:-/tmp}/repair-list.txt"
 
-# Exit 3: the host answered with its bot check instead of the site, so there is
-# nothing to compare (scripts/host-injection.mjs). Uploading on that basis would
-# send every file again for nothing; skip, and let Verify production report.
+# Exit 3: no real mismatch, but the host answered some requests with its bot
+# check (scripts/host-injection.mjs), so there is nothing to upload; skip, and
+# let Verify production report. Exit 1 lists only real mismatches (answers that
+# were the site), so they are uploaded even when other answers were the bot
+# check.
 status=0
 node scripts/verify-deploy.mjs --dist dist --no-policy --repair-list "$list" || status=$?
 if [ "$status" -eq 0 ]; then
@@ -53,15 +55,30 @@ case "$FTP_SERVER" in
   *) tls+=(--insecure) ;;
 esac
 
+# The credentials go in a config file only this job can read, not on curl's
+# command line, where any process on the runner could see them.
+cfg="${RUNNER_TEMP:-/tmp}/repair-ftp.conf"
+(
+  umask 077
+  esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+  printf 'user = "%s"\n' "$(esc "${FTP_USERNAME}:${FTP_PASSWORD}")" >"$cfg"
+)
+trap 'rm -f "$cfg"' EXIT
+
+failed=0
 while IFS= read -r rel; do
   [ -n "$rel" ] || continue
   echo "  uploading again: /${rel}"
   # The FTP account's home directory is the web root, so dist/<rel> goes to
   # <rel> there (a single slash after the host is relative to that directory).
-  curl --silent --show-error --fail "${tls[@]}" --ftp-create-dirs \
-    --user "${FTP_USERNAME}:${FTP_PASSWORD}" \
-    --upload-file "dist/${rel}" "ftp://${FTP_SERVER}/${rel}"
+  # One failed upload does not stop the others; the check below judges.
+  if ! curl --silent --show-error --fail "${tls[@]}" --ftp-create-dirs \
+    --config "$cfg" --upload-file "dist/${rel}" "ftp://${FTP_SERVER}/${rel}"; then
+    echo "::warning title=Repair::Could not upload /${rel} again."
+    failed=$((failed + 1))
+  fi
 done <"$list"
+[ "$failed" -eq 0 ] || echo "${failed} upload(s) failed; checking what the site serves now."
 
 echo "Checking again after the repair:"
 status=0

@@ -4,9 +4,11 @@
 // Deploys check every file byte for byte, but nothing looked at the site
 // between deploys. On 18 November 2026 the host emptied one lesson page and it
 // stayed blank for three weeks. The Live check workflow runs this every few
-// hours: it fetches every page (the live sitemap, every lesson listed on
-// /topics/, and the pages kept out of search) and every script, stylesheet and
-// font those pages load, and sorts each address into one of three verdicts:
+// hours: it fetches every page (the live sitemap, every page /topics/ links to,
+// the info pages and the pages kept out of search), the sitemap itself, and
+// every script, stylesheet and font those pages load (the islands' bundles and
+// the scripts they import included), and sorts each address into one of three
+// verdicts:
 //
 //   whole        200, not empty, and an HTML page ends with </html>
 //   broken       empty, cut off, or missing (404/410): a deploy repairs this,
@@ -26,21 +28,66 @@ import { pathToFileURL } from 'node:url';
 import { sitemapUrls } from './indexnow.mjs';
 import { isHostChallenge } from './host-injection.mjs';
 
-/** Pages that are in no sitemap (kept out of search) but must still work. */
-export const EXTRA_PAGES = ['/', '/topics/', '/search/', '/visitors/', '/feedback/', '/404.html'];
+/**
+ * Pages checked even when the sitemap or /topics/ cannot be read: those kept
+ * out of search, and the info pages.
+ */
+export const EXTRA_PAGES = [
+  '/',
+  '/topics/',
+  '/search/',
+  '/visitors/',
+  '/feedback/',
+  '/about/',
+  '/privacy/',
+  '/terms/',
+  '/404.html',
+];
 
-/** Lesson addresses (/{topic}/{lesson}/) linked from the /topics/ page. */
-export function lessonLinks(html) {
-  return [...new Set([...html.matchAll(/href="(\/[a-z0-9-]+\/[a-z0-9-]+\/)"/g)].map((m) => m[1]))];
+/** The site's own pages a page links to: /{topic}/ and /{topic}/{lesson}/. */
+export function pageLinks(html) {
+  return [
+    ...new Set([...html.matchAll(/href="(\/[a-z0-9-]+\/(?:[a-z0-9-]+\/)?)"/g)].map((m) => m[1])),
+  ];
 }
 
-/** The site's own scripts, stylesheets and fonts a page loads. */
+/**
+ * The site's own scripts, stylesheets and fonts a page loads, the islands'
+ * bundles (component-url, renderer-url) included.
+ */
 export function assetLinks(html) {
   return [
     ...new Set(
-      [...html.matchAll(/(?:src|href)="(\/(?:_astro|fonts)\/[^"#?]+)"/g)].map((m) => m[1]),
+      [
+        ...html.matchAll(
+          /(?:src|href|component-url|renderer-url)="(\/(?:_astro|fonts)\/[^"#?]+)"/g,
+        ),
+      ].map((m) => m[1]),
     ),
   ];
+}
+
+/** The scripts a script imports from /_astro/ (relative "./x.js" or absolute). */
+export function importLinks(js) {
+  return [
+    ...new Set(
+      [...js.matchAll(/["'](?:\.\/|\/_astro\/)([A-Za-z0-9_.-]+\.js)["']/g)].map(
+        (m) => `/_astro/${m[1]}`,
+      ),
+    ),
+  ];
+}
+
+/** Whether a served sitemap is whole: 200, not empty, ending in </urlset>. */
+export function judgeSitemap(status, body) {
+  if (status === 200 && isHostChallenge(body)) {
+    return { verdict: 'unreachable', reason: "the host's bot check" };
+  }
+  const page = judge(status, body, false);
+  if (page.verdict !== 'whole') return page;
+  return /<\/urlset>\s*$/.test(body)
+    ? page
+    : { verdict: 'broken', reason: `cut off (${body.length} bytes, no </urlset>)` };
 }
 
 /**
@@ -109,11 +156,12 @@ async function main() {
 
   const sitemap = await fetchText(withBust('/sitemap-0.xml'));
   const topics = await fetchText(withBust('/topics/'));
-  const blocked = isHostChallenge(sitemap.body) || isHostChallenge(topics.body);
-  if (sitemap.status !== 200 || topics.status !== 200 || blocked) {
-    const msg = blocked
-      ? 'The host answered with its bot check instead of the sitemap or /topics/; this runner cannot see the site. Nothing was judged.'
-      : `Could not read the sitemap (HTTP ${sitemap.status}) or /topics/ (HTTP ${topics.status}); the site may be down.`;
+  const sitemapResult = { path: '/sitemap-0.xml', ...judgeSitemap(sitemap.status, sitemap.body) };
+  const topicsResult = { path: '/topics/', ...judge(topics.status, topics.body, true) };
+  // Nothing answering at all, or only the host's bot check: this runner cannot
+  // see the site, and a deploy would not change that.
+  if (sitemapResult.verdict === 'unreachable' && topicsResult.verdict === 'unreachable') {
+    const msg = `Neither the sitemap (${sitemapResult.reason}) nor /topics/ (${topicsResult.reason}) could be read from this runner; nothing was judged.`;
     console.log(github ? `::warning title=Live check::${msg}` : msg);
     if (github) {
       await appendFile(process.env.GITHUB_OUTPUT, `broken=false\nsummary=${msg}\n`);
@@ -121,22 +169,39 @@ async function main() {
     }
     return 1;
   }
+  // An empty, cut-off or missing sitemap or /topics/ is broken like any page;
+  // the pages they would list are still checked from EXTRA_PAGES.
   const pages = new Set(EXTRA_PAGES);
-  for (const url of sitemapUrls(sitemap.body)) pages.add(new URL(url).pathname);
-  for (const path of lessonLinks(topics.body)) pages.add(path);
+  if (sitemapResult.verdict === 'whole') {
+    for (const url of sitemapUrls(sitemap.body)) pages.add(new URL(url).pathname);
+  }
+  if (topicsResult.verdict === 'whole') {
+    for (const path of pageLinks(topics.body)) pages.add(path);
+  }
 
   const pageList = [...pages].sort();
   const pageResults = await inPool(pageList, async (path) => {
+    if (path === '/topics/') return { ...topicsResult, assets: assetLinks(topics.body) };
     const { status, body } = await fetchText(withBust(path));
     return { path, ...judge(status, body, true), assets: status === 200 ? assetLinks(body) : [] };
   });
-  const assetList = [...new Set(pageResults.flatMap((r) => r.assets))].sort();
-  const assetResults = await inPool(assetList, async (path) => {
-    const { status, body } = await fetchText(withBust(path));
-    return { path, ...judge(status, body, false) };
-  });
+  // Every file the pages load, then the scripts those import, until none is new.
+  const seen = new Set();
+  const assetResults = [];
+  let queue = [...new Set(pageResults.flatMap((r) => r.assets))];
+  while (queue.length) {
+    queue.forEach((a) => seen.add(a));
+    const results = await inPool(queue.sort(), async (path) => {
+      const { status, body } = await fetchText(withBust(path));
+      const imports = status === 200 && path.endsWith('.js') ? importLinks(body) : [];
+      return { path, ...judge(status, body, false), imports };
+    });
+    assetResults.push(...results);
+    queue = [...new Set(results.flatMap((r) => r.imports))].filter((a) => !seen.has(a));
+  }
+  const assetList = assetResults.map((r) => r.path);
 
-  const all = [...pageResults, ...assetResults];
+  const all = [sitemapResult, ...pageResults, ...assetResults];
   const broken = all.filter((r) => r.verdict === 'broken');
   const unreachable = all.filter((r) => r.verdict === 'unreachable');
   console.log(

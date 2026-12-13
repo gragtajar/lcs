@@ -126,7 +126,10 @@ jobs:
         # lesson page on 18 November 2026). This compares every served file with
         # the build and uploads again each one that is missing or differs.
         # Verify production then checks everything, so this step only reports.
+        # Its own time limit keeps a slow host from using up the job's 30
+        # minutes (a job timeout is not covered by continue-on-error).
         continue-on-error: true
+        timeout-minutes: 10
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}

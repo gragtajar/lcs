@@ -53,7 +53,11 @@ const warn = (msg) =>
 async function get(url) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(url, { headers: { 'user-agent': 'lcs-deploy-indexnow' } });
+      // A stalled host must not use up the deploy job's time before the upload.
+      const res = await fetch(url, {
+        headers: { 'user-agent': 'lcs-deploy-indexnow' },
+        signal: AbortSignal.timeout(30_000),
+      });
       if ((res.status >= 500 || res.status === 429) && attempt < 3)
         throw new Error(`${res.status}`);
       return res;
@@ -67,7 +71,10 @@ async function get(url) {
 async function plan(dist, out) {
   const newUrls = sitemapUrls(await readFile(path.join(dist, 'sitemap-0.xml'), 'utf8'));
   const live = await get(`${ORIGIN}/sitemap-0.xml?${BUST}`);
-  const oldUrls = live.ok ? sitemapUrls(await live.text()) : [];
+  const liveSitemap = live.ok ? await live.text() : '';
+  // A sitemap the host replaced with its bot check lists nothing, so no page is
+  // taken to have left it.
+  const oldUrls = isHostChallenge(liveSitemap) ? [] : sitemapUrls(liveSitemap);
   const changed = new Set();
   // Pages the host answered with its bot check: not compared, not submitted.
   let unseen = 0;
@@ -94,9 +101,7 @@ async function plan(dist, out) {
       `The host answered ${unseen} page(s) with its bot check; they were not compared and are not submitted.`,
     );
   }
-  // A sitemap the host replaced with its bot check lists nothing, so no page
-  // is taken to have left it.
-  const urls = changedUrls(newUrls, unseen ? [] : oldUrls, (u) => changed.has(u));
+  const urls = changedUrls(newUrls, oldUrls, (u) => changed.has(u));
   await writeFile(out, urls.length ? `${urls.join('\n')}\n` : '');
   console.log(
     `${changed.size} of ${newUrls.length} pages are new or changed, ` +
@@ -112,6 +117,7 @@ async function submit(file) {
   for (let i = 0; i < urls.length; i += 10_000) {
     const urlList = urls.slice(i, i + 10_000);
     const res = await fetch(ENDPOINT, {
+      signal: AbortSignal.timeout(30_000),
       method: 'POST',
       headers: { 'content-type': 'application/json; charset=utf-8' },
       body: JSON.stringify({
