@@ -3,7 +3,12 @@
 // source, resized + format-optimised by the CDN). Only for an article with an uploaded
 // image (ArticleHeader checks): a lesson without one shows no hero at all.
 // Aspect-ratio box reserves space → zero CLS.
-import { getArticleImage, getArticleImageSrcset, getArticleImageSizes } from '../lib/images';
+import {
+  getArticleImage,
+  getArticleImageSrcset,
+  getArticleImageSizes,
+  getArticlePreview,
+} from '../lib/images';
 
 interface Props {
   articleId: string;
@@ -18,10 +23,17 @@ const { articleId, alt, eager = true, aspectRatio = '16:9' } = Astro.props;
 const src = getArticleImage(articleId, 'hero');
 const srcset = getArticleImageSrcset(articleId);
 const sizes = getArticleImageSizes();
+const preview = getArticlePreview(articleId);
 ---
 
 <div class="article-hero" data-aspect={aspectRatio}>
+  {
+    /* The picture's blurred 24px preview fills the frame until the picture,
+       stacked above it, arrives. Decorative: the picture carries the alt. */
+    preview && <img class="article-hero-preview" src={preview} alt="" width="1200" height="675" />
+  }
   <img
+    class="article-hero-img"
     src={src}
     srcset={srcset}
     sizes={sizes}
@@ -36,6 +48,7 @@ const sizes = getArticleImageSizes();
 
 <style>
   .article-hero {
+    position: relative;
     margin-top: var(--space-5);
     border-radius: var(--radius-md);
     overflow: hidden;
@@ -58,5 +71,19 @@ const sizes = getArticleImageSizes();
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+  /* 1px inside the frame, corners concentric with its rounding: under the
+     frame's anti-aliased edge there is only the frame, so a loaded picture's
+     edge looks exactly as it did before previews. */
+  .article-hero img.article-hero-preview {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    border-radius: calc(var(--radius-md) - 1px);
+  }
+  .article-hero-img {
+    position: relative;
   }
 </style>

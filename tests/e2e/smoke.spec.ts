@@ -243,6 +243,41 @@ test.describe('Topic pages', () => {
     await expect(page.getByRole('heading', { name: /^more in /i })).toHaveCount(0);
   });
 
+  test('a picture shows its blurred preview in its frame until it arrives', async ({ page }) => {
+    // The lesson's own picture: its preview is under it, inset 1px, and
+    // decorative; the picture is on top and carries the description.
+    await page.goto('/traffic/the-case-against-honking/');
+    const preview = page.locator('.article-hero-preview');
+    await expect(preview).toHaveAttribute('src', /^data:image\/webp;base64,/);
+    await expect(preview).toHaveAttribute('alt', '');
+    const [under, over] = await Promise.all([
+      preview.boundingBox(),
+      page.locator('.article-hero-img').boundingBox(),
+    ]);
+    // 1px inside the picture's frame on every side.
+    expect(under!.x - over!.x).toBeCloseTo(1, 1);
+    expect(over!.width - under!.width).toBeCloseTo(2, 1);
+    expect(over!.height - under!.height).toBeCloseTo(2, 1);
+    const topmost = await page.locator('.article-hero').evaluate((frame) => {
+      const r = frame.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.className;
+    });
+    expect(topmost).toBe('article-hero-img');
+    // A homepage topic's lead picture has one too, filling the same frame.
+    await page.goto('/');
+    const frame = page.locator('.lead-frame').first();
+    await expect(frame.locator('.lead-preview')).toHaveAttribute(
+      'src',
+      /^data:image\/webp;base64,/,
+    );
+    const [box, previewBox] = await Promise.all([
+      frame.boundingBox(),
+      frame.locator('.lead-preview').boundingBox(),
+    ]);
+    expect(previewBox!.x - box!.x).toBeCloseTo(1, 1);
+    expect(box!.width - previewBox!.width).toBeCloseTo(2, 1);
+  });
+
   test('lesson-row illustrations load as they near the screen, each its own lesson’s', async ({
     page,
   }) => {
@@ -254,17 +289,17 @@ test.describe('Topic pages', () => {
     await expect(page.locator('link[rel="preconnect"][href="https://ik.imagekit.io"]')).toHaveCount(
       1,
     );
-    // Loaded from ImageKit (a waiting picture shows a transparent 1x1 placeholder).
+    // Loaded from ImageKit (a waiting picture shows its blurred 24px preview).
     const loaded = (img: HTMLImageElement) =>
-      img.complete && img.naturalWidth > 1 && img.currentSrc.includes('ik.imagekit.io');
+      img.complete && img.naturalWidth > 24 && img.currentSrc.includes('ik.imagekit.io');
     // The first row's shows at once; the last row's waits, far down the page,
-    // as a plain frame (the placeholder decoded, no broken-image icon).
+    // as its preview, inlined (decoded, no request, no broken-image icon).
     await expect.poll(() => thumbs.first().evaluate(loaded)).toBe(true);
     const last = thumbs.last();
     expect(
       await last.evaluate((img: HTMLImageElement) => [
-        img.currentSrc.startsWith('data:image/gif'),
-        img.complete && img.naturalWidth === 1,
+        img.currentSrc.startsWith('data:image/webp;base64,'),
+        img.complete && img.naturalWidth === 24,
       ]),
     ).toEqual([true, true]);
     await last.scrollIntoViewIfNeeded();
@@ -977,7 +1012,7 @@ test.describe('Brand: logo, icons and share image', () => {
       '/religious-sites-and-monuments/the-gurdwara-visit-head-cover-langar-the-parikrama/',
     );
     expect(await og('og:image')).toMatch(/^https:\/\/ik\.imagekit\.io\/civic\/.*sacred-004\.png$/);
-    const alt = await page.locator('.article-hero img').getAttribute('alt');
+    const alt = await page.locator('.article-hero-img').getAttribute('alt');
     expect(alt?.trim()).toBeTruthy();
     expect(await og('og:image:alt')).toBe(alt);
     await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute('content', alt!);

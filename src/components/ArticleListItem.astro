@@ -22,9 +22,10 @@ const url = articleUrl(article);
 const isComingSoon = !article.published || !lesson;
 const excerpt = lesson ? lesson.meta_description || lesson.tldr[0] || '' : '';
 const thumb = isComingSoon ? undefined : getArticleThumb(article.id);
-// A transparent 1x1 GIF holds a waiting picture's place, so its frame shows
-// the plain tint until the picture loads; an <img> without a src drew the
-// browser's broken-image icon there.
+// Until a row's picture loads, its frame shows the picture's blurred 24px
+// preview (about 140 characters, inlined). Without one, a transparent 1x1 GIF
+// holds the place and the frame shows the plain tint; an <img> without a src
+// drew the browser's broken-image icon there.
 const WAITING = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 ---
 
@@ -52,7 +53,7 @@ const WAITING = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAA
       <>
         <img
           class="li-thumb"
-          src={WAITING}
+          src={thumb.preview ?? WAITING}
           data-src={thumb.src}
           data-srcset={thumb.srcset}
           sizes="(max-width: 559px) 40vw, 240px"
