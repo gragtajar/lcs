@@ -530,7 +530,7 @@ export function normaliseDate(value: unknown): string {
   return trimmedString(value);
 }
 
-function parseLessonFile(filePath: string, filename: string, locale: Locale): Lesson | null {
+export function parseLessonFile(filePath: string, filename: string, locale: Locale): Lesson | null {
   let raw: string;
   try {
     raw = readFileSync(filePath, 'utf8');
