@@ -336,6 +336,24 @@ test.describe('Article page (real)', () => {
     await expect(page.locator('.quiz-q-num').first()).toHaveText('1.');
     // The verdict is a Lucide icon on the picked option's disc.
     await expect(firstOpt.locator('.quiz-opt-marker svg.lucide')).toHaveCount(1);
+    // The tick or cross stands out from its green or amber disc in both
+    // themes: WCAG's 3:1 for graphics (white on the dark theme's light fills
+    // was 2.2:1).
+    const contrast = await firstOpt.locator('.quiz-opt-marker').evaluate((el) => {
+      const style = getComputedStyle(el);
+      const luminance = (rgb: string) => {
+        const [r, g, b] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+          const c = Number(v) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const [hi, lo] = [luminance(style.color), luminance(style.backgroundColor)].sort(
+        (a, b) => b - a,
+      );
+      return (hi! + 0.05) / (lo! + 0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(3);
   });
 });
 

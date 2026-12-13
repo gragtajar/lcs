@@ -46,6 +46,12 @@
   --color-focus: #0e6e62;
   --color-success: #2e7d5b;
   --color-warning: #a35304;
+  /* The tick or cross drawn on a success or warning fill (the quiz's answer
+     marker): white here, 5:1 on success and 5.5:1 on warning (a graphic needs
+     3:1). */
+  --color-on-status: #fff;
+  /* The dimmed page behind the search panel; the same in both themes. */
+  --color-scrim: rgb(0 0 0 / 0.45);
 
   /* Elevation — three levels, each with an offset and a soft blur, tinted with
      the ink colour rather than pure black. 1 = resting container, 2 = raised or
@@ -87,6 +93,9 @@
   --color-focus: #6bb5a2;
   --color-success: #5bbe8c;
   --color-warning: #e0a35c;
+  /* The dark fills are light, so the tick or cross flips dark: 7.9:1 on
+     success and 8.2:1 on warning (white was 2.3:1 and 2.2:1, under 3:1). */
+  --color-on-status: #171613;
 
   /* On dark, elevation is a lighter surface plus a hairline ring; the shadow is
      a true black cast underneath so raised surfaces still read as raised. */
