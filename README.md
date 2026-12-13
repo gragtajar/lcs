@@ -27,8 +27,8 @@ Search and JSON-LD only render against the production build (`npm run build` the
 - **All Phase-1 production hardening** wired up: TypeScript strict, ESLint,
   Prettier, Stylelint, husky pre-commit + pre-push hooks, Vitest unit tests
   (44 specs / ≥80% coverage), Playwright smoke suite (12 specs × 2 devices),
-  Lighthouse CI (desktop + mobile), size-limit budgets, Cloudflare Web
-  Analytics + Sentry (env-gated), sitemap, JSON-LD, OG/Twitter meta
+  Lighthouse CI (desktop + mobile), size-limit budgets, Sentry (env-gated),
+  sitemap, JSON-LD, OG/Twitter meta
 
 ## Deployment
 
