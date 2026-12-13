@@ -138,6 +138,7 @@ import { t } from '../lib/i18n';
   }
   /* Reads as a field (what it opens), not a pill. */
   .search-trigger {
+    position: relative;
     flex: 1;
     display: inline-flex;
     align-items: center;
@@ -153,6 +154,15 @@ import { t } from '../lib/i18n';
   }
   .search-trigger:hover {
     border-color: var(--color-border);
+  }
+  /* Tap area: an invisible 5px margin makes the 35px phone button (and the
+     39px-tall field on wider screens) take taps across at least 44px. Whole
+     pixels: the browser rounds a fractional margin down. Its neighbours are at
+     least 15px away at 320px. */
+  .search-trigger::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
   }
   .search-trigger-label {
     flex: 1;
@@ -244,6 +254,24 @@ import { t } from '../lib/i18n';
     place-items: center;
     border-radius: var(--radius-full);
     color: var(--color-text-secondary);
+  }
+
+  /* Tap areas: both buttons look 38px but take taps across at least 44px,
+     through an invisible box 3px taller above and below. Sideways each grows
+     4px outward and only 2px toward the other button, so on the narrowest
+     phones, where the two sit 4px apart, the areas meet without overlapping. */
+  :global(.lang-toggle),
+  :global(.theme-toggle) {
+    position: relative;
+  }
+  :global(.lang-toggle::after),
+  :global(.theme-toggle::after) {
+    content: '';
+    position: absolute;
+    inset: -3px -2px -3px -4px;
+  }
+  :global(.theme-toggle::after) {
+    inset: -3px -4px -3px -2px;
   }
   :global(.theme-toggle:hover),
   :global(.theme-menu-wrap[data-open] .theme-toggle) {

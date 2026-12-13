@@ -1299,6 +1299,47 @@ test.describe('Top bar', () => {
       await expect(page.locator('.brand-name')).toContainText('Learn Civic Sense');
     }
   });
+
+  test('its buttons take taps across at least 44 by 44 pixels, on the narrowest phone too', async ({
+    page,
+  }) => {
+    // The buttons look smaller (38px; the search button 35px on phones); an
+    // invisible tap area makes up the rest. Measured where the browser sends a
+    // tap: outward from each button's centre until another element answers.
+    // Areas that overlapped would cut each other short, so this catches that.
+    await page.goto('/');
+    const viewport = page.viewportSize()!;
+    for (const width of [viewport.width, 320]) {
+      await page.setViewportSize({ width, height: viewport.height });
+      const areas = await page.evaluate(() => {
+        const reach = (el: Element, cx: number, cy: number, dx: number, dy: number) => {
+          let d = 0;
+          while (d < 60) {
+            const hit = document.elementFromPoint(cx + dx * (d + 0.25), cy + dy * (d + 0.25));
+            if (!hit || !el.contains(hit)) break;
+            d += 0.25;
+          }
+          return d;
+        };
+        return ['.search-trigger', '.lang-toggle', '.theme-toggle'].map((selector) => {
+          const el = document.querySelector(selector)!;
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          return {
+            selector,
+            width: reach(el, cx, cy, -1, 0) + reach(el, cx, cy, 1, 0),
+            height: reach(el, cx, cy, 0, -1) + reach(el, cx, cy, 0, 1),
+          };
+        });
+      });
+      for (const area of areas) {
+        // 0.5px allows for the 0.25px probing step on each side.
+        expect(area.width, `${area.selector} at ${width}px`).toBeGreaterThanOrEqual(43.5);
+        expect(area.height, `${area.selector} at ${width}px`).toBeGreaterThanOrEqual(43.5);
+      }
+    }
+  });
 });
 
 test.describe('404', () => {

@@ -249,8 +249,9 @@ face.
   768px (the topic index and the /topics/ jump list go to two columns), 960px
   (the side-heading grid), 1024px (the lesson's table of contents).
 - **Targets**: rows and most controls are at least 44px tall. The top bar's
-  theme and language buttons are 38px, and its search button on phones about
-  35px.
+  buttons look smaller (38px theme and language buttons, a 35px search button
+  on phones), but each takes taps across an invisible area of at least 44×44px
+  that never overlaps its neighbour's.
 
 ### Named Rules
 
