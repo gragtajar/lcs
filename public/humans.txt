@@ -1,6 +1,6 @@
 /* TEAM */
 Site: https://learncivicsense.in
-Contact: <see GitHub>
+Contact: https://learncivicsense.in/feedback/
 
 /* SITE */
 Last update: 2026-06-03

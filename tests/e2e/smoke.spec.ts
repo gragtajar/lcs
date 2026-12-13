@@ -901,7 +901,7 @@ test.describe('About, Privacy and Terms', () => {
     page,
   }) => {
     await page.goto('/privacy/');
-    await expect(page.locator('.info-facts time')).toHaveAttribute('datetime', '2026-11-07');
+    await expect(page.locator('.info-facts time')).toHaveAttribute('datetime', '2026-12-13');
     const pointer = page.locator('#what-this-site-collects a[href="#what-others-see"]');
     await expect(pointer).toHaveText('What others see');
     await pointer.click();
@@ -913,6 +913,9 @@ test.describe('About, Privacy and Terms', () => {
     await page.getByRole('link', { name: 'How feedback is handled' }).click();
     await expect(page).toHaveURL(/\/privacy\/#feedback$/);
     await expect(page.locator('#feedback h2')).toHaveText('The feedback form');
+    // The form is the only way to get in touch; the code's repository is not one.
+    await expect(page.locator('#contact a')).toHaveCount(1);
+    await expect(page.locator('#contact a')).toHaveAttribute('href', '/feedback/');
   });
 
   test('Terms: the lessons licence, accurate about the site and the sources', async ({ page }) => {
