@@ -62,15 +62,18 @@ _Source: `01-mission.md`._
 
 ## Operating Context
 
-- Readers arrive on phones first (primary viewport 360px) and desktop second,
-  often on slow connections: the site was specified to be usable on 2G data.
-  _Source: `WEBSITE-BUILD-SPEC.md` §2._
+- The site is designed for phones first (primary viewport 360px) and desktop
+  second, and specified to be usable on 2G data. No data says how readers
+  actually arrive: the site has no analytics. _Source: `WEBSITE-BUILD-SPEC.md`
+  §2._
 - No login, no accounts, no comments, no ads, free to read.
   _Source: About; footer; `WEBSITE-BUILD-SPEC.md` §1; the owner dropped
   comments on 2026-12-12._
 - Lessons are written and edited in the content repo (lcs-content), checked by
-  `lint.py` and editorial checklists in lcs-workflow, and published to the
-  static site by a deploy. _Source: CLAUDE.md; `docs/runbooks/deploy.md`._
+  `lint.py` and the editorial checklists in lcs-workflow
+  (`04-auto-lint/lint.py`, `05-editorial-checklists.md`), and published to the
+  static site by a deploy. _Source: lcs-workflow; `.github/workflows/ci.yml`
+  (the Content lint job runs `lint.py`); `docs/runbooks/deploy.md`._
 
 ## Capabilities and Constraints
 
@@ -94,7 +97,7 @@ _Source: `01-mission.md`._
   /search/, /visitors/, /feedback/) stay out of search; all crawlers, AI
   crawlers included, are welcome by choice (2026-11-07). _Source:
   `public/robots.txt`; `src/lib/sitemap.ts`._
-- **Hosting**: static files on GoDaddy cPanel shared hosting, deployed from
+- **Hosting**: static files on GoDaddy web hosting (cPanel), deployed from
   GitHub Actions. _Source: ADR 008._
 - **Open (undecided in any document)**: how behaviour change will be measured
   ("we will eventually instrument the platform", `01-mission.md`), now that
@@ -120,8 +123,9 @@ _Source: `01-mission.md`._
 
 ## Evidence on Hand
 
-- 198 published lessons with their cited sources (government rules,
-  peer-reviewed research, civic-society reports), in lcs-content.
+- 198 published lessons in lcs-content; 195 list their sources (government
+  rules, peer-reviewed research, civic-society reports), and three
+  (queue-001, queue-002, queue-009) list none yet.
 - 198 lesson illustrations on ImageKit, one per published lesson, in one
   style (`IMAGES-README.md`, lcs-content).
 - No testimonials, reader numbers, press, partnerships or endorsements exist.
@@ -132,8 +136,9 @@ _Source: `01-mission.md`._
 
 1. **Behaviour over shame.** Teach what to do; never compare India
    unfavourably as a baseline or blame a culture, region, religion or caste.
-2. **One specific action.** Every lesson ends with something the reader can
-   try in the next day.
+2. **One specific action.** A lesson ends with something specific to do, never
+   a vague call to be a better citizen: scenario and comparison lessons with
+   "Try this next time", rule lessons with a "Quick reference".
 3. **Defensible or absent.** Recommend nothing that research, law or
    first-person observation cannot back, and cite it so readers can check.
 4. **Honest about systems.** Say when the system is broken before asking for
@@ -141,14 +146,17 @@ _Source: `01-mission.md`._
 5. **Free and respectful.** No dark patterns, no intrusive tracking, no
    monetisation-driven choices; every lesson can be challenged.
 
-_Source: `01-mission.md` (editorial guardrails; what we owe our users)._
+_Source: `01-mission.md` (editorial guardrails; what we owe our users);
+`03-format-model.md` (how each format ends)._
 
 ## Accessibility & Inclusion
 
 - Readable on low-end phones and slow connections (360px viewport, 2G
   budget). _Source: `WEBSITE-BUILD-SPEC.md` §2._
-- Text contrast meets WCAG AA in both themes, keyboard focus is always
-  visible, motion respects `prefers-reduced-motion`. _Source:
-  `src/styles/tokens.css`, `src/styles/global.css`._
+- Text contrast meets WCAG AA in both themes, and motion respects
+  `prefers-reduced-motion`. Keyboard focus shows a ring on links, buttons and
+  most fields; the top bar's search field draws none of its own. _Source:
+  `src/styles/tokens.css`, `src/styles/global.css`,
+  `src/components/TopBar.astro`._
 - The test for every lesson: "would my Tamil grandmother and my Gujarati
   cousin both nod at this?" _Source: `01-mission.md`._

@@ -5,31 +5,35 @@
   "extensions": {
     "colorMeta": {
       "primary": { "role": "primary", "displayName": "Brand teal", "canonical": "#0e6e62" },
-      "accent": { "role": "secondary", "displayName": "Not-yet amber", "canonical": "#a35304" },
+      "accent": { "role": "secondary", "displayName": "Amber (not yet, not right)", "canonical": "#a35304" },
       "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#fbfaf7" },
       "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#1b1a17" },
       "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#e2dfda" }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Page headings (41px; 32px on phones)." },
+      "display": { "displayName": "Display", "purpose": "The homepage heading only (44–68px)." },
+      "page-heading": {
+        "displayName": "Page heading",
+        "purpose": "Every other page heading (41px; on phones, 32px on most pages and 28px on lessons)."
+      },
       "reading": { "displayName": "Reading", "purpose": "Lesson bodies and About, Privacy, Terms." },
-      "label": { "displayName": "Label", "purpose": "Row titles, counts and secondary UI." }
+      "label": { "displayName": "Label", "purpose": "Counts, facts lines, a lesson's meta line and dates." }
     },
     "shadows": [
       {
         "name": "elevation-1",
         "value": "0 1px 2px rgb(27 26 23 / 0.06), 0 1px 1px rgb(27 26 23 / 0.04)",
-        "purpose": "Resting containers that need a lift (the search field)."
+        "purpose": "Resting containers that need a lift (the search field). Light theme; dark mode uses a black cast plus a faint light ring."
       },
       {
         "name": "elevation-2",
         "value": "0 4px 12px rgb(27 26 23 / 0.08), 0 1px 3px rgb(27 26 23 / 0.06)",
-        "purpose": "Raised or hovered things, menus."
+        "purpose": "Raised or hovered things, menus. Light theme; dark mode uses a black cast plus a faint light ring."
       },
       {
         "name": "elevation-3",
         "value": "0 24px 48px rgb(27 26 23 / 0.18), 0 8px 16px rgb(27 26 23 / 0.1)",
-        "purpose": "Overlays: the search panel, the topic drawer."
+        "purpose": "Overlays: the search panel, the topic drawer. Light theme; dark mode uses a black cast plus a faint light ring."
       }
     ],
     "motion": [
@@ -75,7 +79,7 @@
   ],
   "narrative": {
     "northStar": null,
-    "overview": "A reading library, set like a quiet printed reference: one typeface, warm paper, ink in two strengths, hairline rules between rows, and colour used for wayfinding rather than decoration. Pages lead with words; pictures are lesson illustrations in one risograph style, never stock imagery or decoration.",
+    "overview": "A reading library, set like a quiet printed reference: one typeface for reading and interface text, warm paper, ink in three strengths, hairline rules between rows, and colour used for wayfinding rather than decoration. Pages lead with words; pictures are lesson illustrations in one risograph style, never stock imagery or decoration.",
     "keyCharacteristics": [
       "One family (Hind) at four weights, each with a job.",
       "Hairline rows and side-heading sections instead of cards.",
@@ -85,7 +89,7 @@
     ],
     "rules": [
       { "name": "The Topic Ink Rule", "body": "Each of the 14 topics carries an ink and a soft tint; use the ink for a topic's icon, its format word and its hover, never for body text.", "section": "colors" },
-      { "name": "The Amber Means Not-Yet Rule", "body": "Amber marks something that cannot be read yet. A finished thing is never amber.", "section": "colors" },
+      { "name": "The Amber Rule", "body": "Amber means \"not yet\" or \"not right\". A finished, correct thing is never amber.", "section": "colors" },
       { "name": "The No-Eyebrow Rule", "body": "Nothing sits above a heading: no kicker, no uppercase label, no phase badge.", "section": "typography" },
       { "name": "The Drawn-Arrow Rule", "body": "Arrows and chevrons are SVG icons, never typed glyphs.", "section": "typography" },
       { "name": "The Hairline Rule", "body": "Lists are rows separated by 1px hairlines, never boxed cards. A row is either wholly a link or plainly not one.", "section": "elevation" }
@@ -101,7 +105,7 @@
       "Don't add a second typeface, a serif, or a display face.",
       "Don't put an eyebrow, kicker or badge above a heading.",
       "Don't box rows as cards, or style plain text so it looks tappable.",
-      "Don't use amber for anything that can already be read.",
+      "Don't use amber for anything but \"not yet\" and \"not right\".",
       "Don't add motion libraries or decorative animation; respect reduced motion.",
       "Don't load anything from another site without updating the privacy page and the Content-Security-Policy."
     ]

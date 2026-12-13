@@ -98,9 +98,10 @@
 
 /* Per-cluster accents — wayfinding colour for the 14 navigable categories.
    Set `data-cluster="<id>"` on any ancestor; consumers read --cluster-ink and
-   --cluster-soft with the brand primary as the fallback. All 14 pairs sit at one
-   OKLCH lightness/chroma per theme so no cluster shouts louder than another, and
-   each ink is ≥4.6:1 on its soft and ≥5:1 on every page surface. */
+   --cluster-soft with the brand primary as the fallback. All 14 inks sit at one
+   OKLCH lightness per theme and nearly one chroma (universal-core's is lower),
+   so no cluster shouts louder than another. Each ink is ≥4.6:1 on its soft,
+   ≥5.1:1 on the page and the surface, and ≥4.66:1 on surface-alt. */
 [data-cluster='traffic'] {
   --cluster-ink: #a15338;
   --cluster-soft: #ffe6dc;
