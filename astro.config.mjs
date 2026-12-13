@@ -5,33 +5,29 @@ import sentry from '@sentry/astro';
 // learncivicsense.in — Astro config.
 // Zero-JS by default. Preact only for the few interactive islands.
 //
-// Sentry is conditionally included only when SENTRY_DSN is set, so local dev
-// and forked CI builds don't drag in the Sentry runtime. Source-map upload
-// happens only when SENTRY_AUTH_TOKEN is also present (i.e. production deploys).
-// No deploy sets it today, and the privacy page says there is no error
-// tracking: setting it changes what the site collects, so update
-// src/pages/privacy.astro in the same change.
+// Sentry is conditionally included only when PUBLIC_SENTRY_DSN is set, so
+// local dev and forked CI builds don't drag in the Sentry runtime. Source-map
+// upload needs SENTRY_AUTH_TOKEN as well. No deploy sets either today, and the
+// privacy page says there is no error tracking: setting them changes what the
+// site collects, so update src/pages/privacy.astro (and the CSP's connect-src)
+// in the same change.
+//
+// Sentry 11 takes only build-time options here. The runtime ones (DSN, sample
+// rates, what data is collected) are in sentry.client.config.ts and
+// sentry.server.config.ts, which the integration finds by name.
 
-const SENTRY_DSN = process.env.SENTRY_DSN;
+const SENTRY_DSN = process.env.PUBLIC_SENTRY_DSN;
 const SENTRY_AUTH_TOKEN = process.env.SENTRY_AUTH_TOKEN;
-const NODE_ENV = process.env.NODE_ENV ?? 'development';
 
 const integrations = [preact()];
 
 if (SENTRY_DSN) {
   integrations.push(
     sentry({
-      dsn: SENTRY_DSN,
-      environment: NODE_ENV,
-      tracesSampleRate: 0.1,
-      replaysSessionSampleRate: 0,
-      replaysOnErrorSampleRate: 0.1,
-      sourceMapsUploadOptions: SENTRY_AUTH_TOKEN
-        ? {
-            project: 'learncivicsense',
-            authToken: SENTRY_AUTH_TOKEN,
-          }
-        : undefined,
+      project: 'learncivicsense',
+      authToken: SENTRY_AUTH_TOKEN,
+      // The build plugin otherwise sends Sentry anonymous usage data.
+      telemetry: false,
     }),
   );
 }

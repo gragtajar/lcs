@@ -23,12 +23,23 @@ Free tier: 5,000 events/month, 30-day retention. Plenty for our traffic.
 3. Generate an **Auth Token** at Settings → Account → User Auth Tokens.
    Scopes needed: `project:releases`, `project:write` (for source-map upload).
 4. Add repo secrets:
-   - `SENTRY_DSN` — the DSN from step 2
+   - `PUBLIC_SENTRY_DSN` — the DSN from step 2 (public: the browser sees it)
    - `SENTRY_AUTH_TOKEN` — the token from step 3
-5. (Locally, optional) copy to `.env` for testing source maps.
-6. Trigger a deploy. `astro.config.mjs` conditionally adds the Sentry
-   integration when `SENTRY_DSN` is set, and uploads source maps when
-   `SENTRY_AUTH_TOKEN` is also set.
+
+   Then pass both to the build step's `env:` in `.github/workflows/ci.yml`;
+   no workflow passes them today.
+
+5. In the same change, update the privacy page (it says the site has no error
+   tracking) and add Sentry's ingest host to the CSP's `connect-src` in
+   `scripts/csp.mjs` (today `'self'` only, which would block the reports).
+6. (Locally, optional) copy to `.env` for testing source maps.
+7. Trigger a deploy. `astro.config.mjs` adds the Sentry integration when
+   `PUBLIC_SENTRY_DSN` is set, and uploads source maps when
+   `SENTRY_AUTH_TOKEN` is also set. Sample rates and what data is collected
+   are in `sentry.client.config.ts` and `sentry.server.config.ts`: Sentry 11
+   takes no runtime options in `astro.config.mjs`, and its defaults collect
+   more (IP addresses, cookies, request bodies) than the site's settings
+   allow.
 
 ### Verifying
 
