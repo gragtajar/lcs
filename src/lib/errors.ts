@@ -15,27 +15,9 @@ export class LcsError extends Error {
   }
 }
 
-export class FrontmatterError extends LcsError {
-  public constructor(
-    message: string,
-    public readonly lessonPath: string,
-  ) {
-    super(message, 'FRONTMATTER_ERROR');
-  }
-}
-
 export class TaxonomyError extends LcsError {
   public constructor(message: string) {
     super(message, 'TAXONOMY_ERROR');
-  }
-}
-
-export class SearchIndexError extends LcsError {
-  public constructor(
-    message: string,
-    public readonly query?: string,
-  ) {
-    super(message, 'SEARCH_INDEX_ERROR');
   }
 }
 

@@ -8,7 +8,6 @@
 import { z } from 'zod';
 
 export const ArticleFormatSchema = z.enum(['scenario', 'comparison', 'rule']);
-export type ArticleFormat = z.infer<typeof ArticleFormatSchema>;
 
 export const PlannedLessonSchema = z.object({
   id: z.string(),
@@ -36,8 +35,6 @@ export const TaxonomySchema = z.looseObject({
   abroad_packs: z.array(ClusterSchema).default([]),
 });
 
-export type Taxonomy = z.infer<typeof TaxonomySchema>;
-
 /** Lesson frontmatter contract (the fields the website actually reads). */
 export const LessonFrontmatterSchema = z.looseObject({
   id: z.string(),
@@ -52,5 +49,3 @@ export const LessonFrontmatterSchema = z.looseObject({
   version: z.string().optional(),
   tldr: z.array(z.unknown()).optional(),
 });
-
-export type LessonFrontmatter = z.infer<typeof LessonFrontmatterSchema>;
