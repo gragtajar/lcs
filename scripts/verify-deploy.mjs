@@ -88,7 +88,7 @@ function noteChallenged(whatWasLeft) {
   const level = REPAIR_LIST ? 'warning' : 'error';
   if (process.env.GITHUB_ACTIONS) console.log(`::${level} title=Host bot check::${note}`);
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 async function request(url, init = {}, tries = 3) {
@@ -322,6 +322,7 @@ async function checkFeedback(page404) {
   res = await rawRequest(url, {
     method: 'POST',
     headers: formHeaders,
+    // eslint-disable-next-line no-secrets/no-secrets -- a test form body, not a secret
     body: 'type=other&message=from+a+bot&website=http%3A%2F%2Fspam.example',
   });
   expect('the trap field', res, 200, 'sent');

@@ -110,11 +110,11 @@ export function judge(status, body, isPage) {
   return { verdict: 'whole', reason: '' };
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function fetchText(url) {
   for (let attempt = 1; ; attempt++) {
-    let status = 0;
+    let status;
     let body = '';
     try {
       const res = await fetch(url, {

@@ -86,9 +86,10 @@ export default function SearchOverlay({ strings }: { strings: Strings }) {
   useEffect(() => {
     if (!open) return;
     inputRef.current?.focus();
-    loadPagefind().then((api) => {
-      apiRef.current = api;
-    });
+    // loadPagefind() never rejects: it resolves null when the index fails.
+    void (async () => {
+      apiRef.current = await loadPagefind();
+    })();
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = '';
