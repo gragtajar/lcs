@@ -49,6 +49,7 @@ export async function loadPagefind(): Promise<PagefindAPI | null> {
   }
   try {
     // Vite needs to leave this path alone — Pagefind writes this file post-build.
+    // eslint-disable-next-line no-unsanitized/method -- a constant same-origin URL, not input
     const mod = (await import(/* @vite-ignore */ PAGEFIND_URL)) as PagefindAPI;
     mod.init?.().catch(() => undefined);
     window.__pagefind = mod;

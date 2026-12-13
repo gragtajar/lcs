@@ -110,7 +110,7 @@ try {
       break;
     } catch (err) {
       if (i > 50) throw err;
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
 

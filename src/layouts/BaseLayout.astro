@@ -128,7 +128,7 @@ const meta = buildMeta({
         let saved = null;
         try {
           saved = localStorage.getItem('lcs-theme');
-        } catch (e) {
+        } catch {
           // Storage blocked: the device setting decides, as in System mode.
         }
         const mode = saved === 'light' || saved === 'dark' ? saved : 'system';

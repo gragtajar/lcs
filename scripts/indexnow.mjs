@@ -63,7 +63,7 @@ async function get(url) {
       return res;
     } catch (err) {
       if (attempt >= 3) throw err;
-      await new Promise((r) => setTimeout(r, 1500 * attempt));
+      await new Promise((resolve) => setTimeout(resolve, 1500 * attempt));
     }
   }
 }

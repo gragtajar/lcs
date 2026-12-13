@@ -415,7 +415,7 @@ test.describe('Global search', () => {
   test('shows a loading state while a slow search runs', async ({ page }) => {
     // Slow the index down, as a first search on a slow connection would be.
     await page.route('**/pagefind/**', async (route) => {
-      await new Promise((r) => setTimeout(r, 800));
+      await new Promise((resolve) => setTimeout(resolve, 800));
       await route.continue();
     });
     await page.goto('/');
@@ -496,7 +496,7 @@ test.describe('Search page', () => {
 
   test('the field shows a loading state while a slow search runs', async ({ page }) => {
     await page.route('**/pagefind/**', async (route) => {
-      await new Promise((r) => setTimeout(r, 800));
+      await new Promise((resolve) => setTimeout(resolve, 800));
       await route.continue();
     });
     await page.goto('/search/?q=honking');
