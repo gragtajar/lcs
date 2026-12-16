@@ -18,7 +18,7 @@ describe('getHomepageStats()', () => {
     const { lessonCount, clusterCount } = getHomepageStats();
     expect(lessonCount).toBeGreaterThanOrEqual(3);
     expect(clusterCount).toBeGreaterThanOrEqual(3);
-    expect(clusterCount).toBeLessThanOrEqual(14); // 11 India clusters + 3 abroad packs
+    expect(clusterCount).toBeLessThanOrEqual(15); // 11 India clusters + 3 abroad packs + the visitors guide
   });
 
   it('counts the same lesson set the topic index sums to', () => {
@@ -45,12 +45,13 @@ describe('resolveHeroChips()', () => {
 });
 
 describe('getTopicIndex()', () => {
-  it('lists every navigable topic in the India and abroad groups', () => {
+  it('lists every navigable topic in two groups, the visitors guide closing the India one', () => {
     const groups = getTopicIndex();
     expect(groups.map((g) => g.key)).toEqual(['india', 'abroad']);
     const india = groups[0]!.items;
     const abroad = groups[1]!.items;
-    expect(india).toHaveLength(11);
+    expect(india).toHaveLength(12);
+    expect(india.at(-1)?.id).toBe('visitors');
     expect(abroad).toHaveLength(3);
     for (const item of [...india, ...abroad]) {
       expect(item.title.length).toBeGreaterThan(0);

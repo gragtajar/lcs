@@ -251,8 +251,9 @@ export interface TopicIndexGroup {
 
 /**
  * Every navigable topic with its readable-lesson count, grouped the way the sidebar
- * groups them. The homepage's index: whichever five clusters the rotation features,
- * all fourteen stay one click away.
+ * groups them: the guide for visitors, being about India, closes the India group. The
+ * homepage's index: whichever five clusters the rotation features, every topic stays
+ * one click away.
  */
 export function getTopicIndex(locale: Locale = DEFAULT_LOCALE): TopicIndexGroup[] {
   const groups: TopicIndexGroup[] = [
@@ -260,7 +261,7 @@ export function getTopicIndex(locale: Locale = DEFAULT_LOCALE): TopicIndexGroup[
     { key: 'abroad', items: [] },
   ];
   for (const cat of getNavCategories(locale)) {
-    const group = groups.find((g) => g.key === cat.group);
+    const group = groups.find((g) => g.key === (cat.group === 'abroad' ? 'abroad' : 'india'));
     if (!group) continue;
     group.items.push({
       id: cat.id,

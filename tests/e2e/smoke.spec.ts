@@ -84,8 +84,8 @@ test.describe('Homepage', () => {
     // Featured clusters: each is a <section> whose <h3> names (and links) the cluster.
     await expect(page.locator('.cluster').first()).toBeVisible();
     await expect(page.locator('.cluster h3 a').first()).toBeVisible();
-    // Every navigable topic (11 India + 3 abroad) is one click away from the index.
-    await expect(page.locator('#topics .topics-link')).toHaveCount(14);
+    // Every navigable topic (11 India + the visitors guide + 3 abroad) is one click away.
+    await expect(page.locator('#topics .topics-link')).toHaveCount(15);
     // Mission section below the fold.
     await expect(page.getByRole('heading', { name: /who this is for/i })).toBeVisible();
     // Its sheet closes the page on the footer: no empty band of page ground between.
@@ -159,10 +159,10 @@ test.describe('Topics catalog page', () => {
     await expect(page.getByRole('heading', { name: /in and around india/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /for your trip abroad/i })).toBeVisible();
     // Two levels: the facts count topics and lessons, nothing in between.
-    await expect(page.locator('.tp-facts')).toContainText(/14 topics/);
+    await expect(page.locator('.tp-facts')).toContainText(/15 topics/);
     await expect(page.locator('.tp-facts')).not.toContainText(/subtopic/i);
     // No accordions for the content: every topic's lessons are on the page.
-    await expect(page.locator('.tp-topic')).toHaveCount(15); // 14 topics + visitors
+    await expect(page.locator('.tp-topic')).toHaveCount(15);
     const traffic = page.locator('#traffic');
     await expect(traffic.getByRole('link', { name: /the case against honking/i })).toHaveAttribute(
       'href',
@@ -176,6 +176,9 @@ test.describe('Topics catalog page', () => {
     expect(hrefs.length).toBeGreaterThan(100);
     expect(hrefs.filter((h) => !LESSON_URL.test(h))).toEqual([]);
     await expect(traffic.locator('.tp-browse')).toHaveAttribute('href', '/traffic/');
+    // The visitors guide lists what can be read; its own page has the rest.
+    await expect(page.locator('#visitors .lx-link').first()).toBeVisible();
+    await expect(page.locator('#visitors .lx-soon')).toHaveCount(0);
     // The page's own index jumps to a topic's block; on phones it is folded
     // behind one line first.
     const jump = page.locator('[data-tp-jump]');
@@ -213,8 +216,8 @@ test.describe('Topic pages', () => {
       .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
     expect(hrefs.length).toBeGreaterThan(10);
     expect(hrefs.filter((h) => !/^\/traffic\/[a-z0-9-]+\/$/.test(h))).toEqual([]);
-    // The sidebar is the fourteen topics, this one current; no subtopic lists.
-    await expect(page.locator('.sb-topic')).toHaveCount(14);
+    // The sidebar is the fifteen topics, this one current; no subtopic lists.
+    await expect(page.locator('.sb-topic')).toHaveCount(15);
     await expect(page.locator('.sb-topic.active')).toContainText('Traffic and roads');
     await expect(page.locator('.sb-topic.active')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.sidebar details')).toHaveCount(0);
@@ -417,24 +420,60 @@ test.describe('Article page (coming-soon)', () => {
   });
 });
 
-test.describe('Visitors module', () => {
-  test('/visitors says it is being written, lists what it will cover, and offers a way on', async ({
+test.describe('The guide for visitors to India', () => {
+  test('/visitors/ lists its lessons by area, readable ones first, and offers a way on', async ({
     page,
   }) => {
     await page.goto('/visitors/');
     await expect(
       page.getByRole('heading', { level: 1, name: /for visitors to india/i }),
     ).toBeVisible();
-    // The status once, in the reader's words: no phase numbers or planning terms.
-    await expect(page.locator('.info-lede')).toContainText(/nothing to read yet/i);
+    await expect(page.locator('.info-facts')).toContainText(/\d+ lessons? /);
+    // In the reader's words: no phase numbers or planning terms.
     await expect(page.getByText(/phase/i)).toHaveCount(0);
-    expect(await page.locator('#cover li').count()).toBeGreaterThan(0);
-    // The way on: the topics a visitor can already read, and a way to ask for more.
+    // The page opens on something to read, not on what is still to come.
+    const first = page.locator('.info-section').first().locator('.lx-link').first();
+    await expect(first).not.toHaveClass(/lx-soon/);
+    await expect(first.locator('.lx-meta')).toHaveText(/^\d+ min read$/);
+    const hrefs = await page
+      .locator('.lx-link')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
+    expect(hrefs.length).toBeGreaterThan(50);
+    expect(hrefs.filter((h) => !/^\/visitors\/[a-z0-9-]+\/$/.test(h))).toEqual([]);
+    // Rows look as on /topics/: the links inside running text are underlined, these are not.
+    await expect(first).toHaveCSS('border-bottom-width', '0px');
+    // The way on: the topics a visitor can already read, not the guide itself,
+    // and a way to ask for more.
     const topics = page.locator('#meanwhile a.vs-topic');
-    expect(await topics.count()).toBeGreaterThan(0);
-    await expect(topics.first()).toHaveAttribute('href', /^\/[a-z0-9-]+\/$/);
+    await expect(topics).toHaveCount(11);
+    await expect(page.locator('#meanwhile a[href="/visitors/"]')).toHaveCount(0);
     await expect(page.locator('#meanwhile a[href="/feedback/"]')).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  });
+
+  test('a lesson of the guide reads like any other, and leads to one that can be read', async ({
+    page,
+  }) => {
+    await page.goto('/visitors/');
+    await page.locator('.lx-link:not(.lx-soon)').first().click();
+    await expect(page).toHaveURL(/\/visitors\/[a-z0-9-]+\/$/);
+    await expect(page.locator('.tldr')).toBeVisible();
+    await expect(page.locator('.sources li').first()).toBeVisible();
+    await expect(page.locator('.breadcrumb a').last()).toHaveAttribute('href', '/visitors/');
+    await expect(page.locator('.related .next-min')).toContainText(/min read/);
+  });
+
+  test('a lesson still to come says so in a sentence that reads right', async ({ page }) => {
+    await page.goto('/visitors/');
+    const soon = page.locator('.lx-link.lx-soon').first();
+    test.skip((await soon.count()) === 0, 'Every lesson of the guide is published.');
+    const title = await soon.locator('.lx-title').innerText();
+    await soon.click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(
+      page.getByRole('link', { name: 'All lessons in the guide for visitors to India' }),
+    ).toHaveAttribute('href', '/visitors/');
+    // Its page is kept out of the search index until there is a lesson on it.
+    await expect(page.locator('[data-pagefind-body]')).toHaveCount(0);
   });
 });
 
@@ -564,7 +603,7 @@ test.describe('Search page', () => {
   }) => {
     await page.goto('/search/');
     await expect(page.getByPlaceholder(/search lessons/i).first()).toBeFocused();
-    await expect(page.locator('#search-browse .topics-link')).toHaveCount(14);
+    await expect(page.locator('#search-browse .topics-link')).toHaveCount(15);
     // An example query runs the search (as a link it also works before hydration).
     await page.locator('.sp-example').first().click();
     await expect(page.locator('.sp-list .search-result').first()).toBeVisible({ timeout: 10_000 });
@@ -1143,7 +1182,7 @@ test.describe('Search engines', () => {
     }
 
     // Pages kept out of search are not listed, and say so.
-    for (const path of ['/search/', '/visitors/', '/feedback/']) {
+    for (const path of ['/search/', '/feedback/']) {
       expect(listed.has(path), path).toBe(false);
       expect(await (await request.get(path)).text(), path).toMatch(noindex);
     }
@@ -1154,19 +1193,19 @@ test.describe('Search engines', () => {
     const topics = await page
       .locator('.sb-topic')
       .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
-    expect(topics).toHaveLength(14);
+    expect(topics).toHaveLength(15);
     const soon: string[] = [];
     for (const topic of topics) {
       expect(listed.has(topic), topic).toBe(true);
       await page.goto(topic);
       for (const href of await page
-        .locator('article.li:not(.li-soon) .li-title a')
+        .locator('article.li:not(.li-soon) .li-title a, .lx-link:not(.lx-soon)')
         .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))) {
         expect(listed.has(href), href).toBe(true);
       }
       soon.push(
         ...(await page
-          .locator('article.li-soon .li-title a')
+          .locator('article.li-soon .li-title a, .lx-link.lx-soon')
           .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))),
       );
     }
@@ -1433,7 +1472,7 @@ test.describe('404', () => {
     await expect(page.locator('.nf-answer-title')).toHaveCount(0);
     await expect(page.locator('[data-nf-query]')).toHaveValue('');
     await expect(page.locator('.nf-link')).toHaveCount(5);
-    await expect(page.locator('#browse-h ~ .topics-group .topics-link')).toHaveCount(14);
+    await expect(page.locator('#browse-h ~ .topics-group .topics-link')).toHaveCount(15);
     // The search works without JavaScript too: a plain GET to /search/.
     await expect(page.locator('form.nf-search')).toHaveAttribute('action', '/search/');
   });

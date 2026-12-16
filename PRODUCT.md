@@ -51,7 +51,7 @@ _Source: `01-mission.md`._
 - **A translator of civic norms, not a remedial school.** Forward: Indians
   navigating domestic and global public spaces. Reverse (in progress): foreign
   visitors navigating Indian civic culture without condescension.
-  _Source: `01-mission.md` ("Our two-way bridge"); /visitors/._
+  _Source: `01-mission.md` ("Our two-way bridge"); /visitors/; ADR 013._
 - **India-rooted, world-applicable.** India is the starting point and most of
   the casework; the principles are universal.
   _Source: homepage facts line; About ("Why India-rooted?")._
@@ -77,8 +77,9 @@ _Source: `01-mission.md`._
 
 ## Capabilities and Constraints
 
-- **Library**: 14 topics (11 in and around India, 3 for trips abroad) and a
-  planned visitors guide; 211 lessons planned, 198 published (12 Dec 2026).
+- **Library**: 15 topics (11 on everyday India, 3 for trips abroad, and a
+  guide for visitors to India); 275 lessons planned, 200 published
+  (16 Dec 2026). The guide grows by two lessons a day.
   Formats: scenario, comparison, rule. _Source: `/build-info.json`;
   `01-taxonomy/taxonomy.json`; `00-blueprint/03-format-model.md`._
 - **Reading features**: TL;DR, sources, a short quiz per lesson that teaches
@@ -94,14 +95,14 @@ _Source: `01-mission.md`._
   Content-Security-Policy updated. _Source: `src/pages/privacy.astro`;
   `scripts/csp.mjs`._
 - **Search engines**: pages with nothing to read yet (coming-soon lessons,
-  /search/, /visitors/, /feedback/) stay out of search; all crawlers, AI
+  /search/, /feedback/) stay out of search; all crawlers, AI
   crawlers included, are welcome by choice (2026-11-07). _Source:
   `public/robots.txt`; `src/lib/sitemap.ts`._
 - **Hosting**: static files on GoDaddy web hosting (cPanel), deployed from
   GitHub Actions. _Source: ADR 008._
 - **Open (undecided in any document)**: how behaviour change will be measured
   ("we will eventually instrument the platform", `01-mission.md`), now that
-  the site has no analytics; when the Hindi site and the visitors lessons ship.
+  the site has no analytics; when the Hindi site ships.
 
 ## Brand Commitments
 
@@ -123,11 +124,11 @@ _Source: `01-mission.md`._
 
 ## Evidence on Hand
 
-- 198 published lessons in lcs-content; 195 list their sources (government
+- 200 published lessons in lcs-content; 197 list their sources (government
   rules, peer-reviewed research, civic-society reports), and three
   (queue-001, queue-002, queue-009) list none yet.
-- 198 lesson illustrations on ImageKit, one per published lesson, in one
-  style (`IMAGES-README.md`, lcs-content).
+- 198 lesson illustrations on ImageKit, one for every published lesson but the
+  visitors guide's first two, in one style (`IMAGES-README.md`, lcs-content).
 - No testimonials, reader numbers, press, partnerships or endorsements exist.
   Do not invent them; the site collects no analytics that could supply
   numbers.

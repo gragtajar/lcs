@@ -15,25 +15,25 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumb from '../components/Breadcrumb.astro';
 import Icon from '../components/Icon.astro';
 import LessonIndex from '../components/LessonIndex.astro';
-import {
-  getNavCategories,
-  loadVisitorsModule,
-  categoryUrl,
-  visitorsUrl,
-  type NavCategory,
-} from '../lib/content';
+import { getNavCategories, categoryUrl, type NavCategory } from '../lib/content';
 import { categoryIconName } from '../lib/icons';
 import { t } from '../lib/i18n';
+import { topicInSentence } from '../lib/topic-text';
 
 const nav = getNavCategories();
-const visitors = loadVisitorsModule();
 
 function readableIn(c: NavCategory): number {
   return c.articles.filter((a) => a.published).length;
 }
 
+// The guide for visitors to India is mostly still to come. Its block lists what
+// can be read and counts the rest; its own page names every lesson.
+function listedIn(c: NavCategory) {
+  return c.group === 'visitors' ? c.articles.filter((a) => a.published) : c.articles;
+}
+
 const groups = [
-  { key: 'india', heading: t('home.sectionIndia'), items: nav.filter((c) => c.group === 'india') },
+  { key: 'india', heading: t('home.sectionIndia'), items: nav.filter((c) => c.group !== 'abroad') },
   {
     key: 'abroad',
     heading: t('home.sectionAbroad'),
@@ -107,20 +107,6 @@ const facts = [
             </div>
           ))
         }
-        <div class="tp-jump-group">
-          <p class="tp-jump-label">{t('home.sectionVisitors')}</p>
-          <ul class="tp-jump-list">
-            <li>
-              <a class="tp-jump-row" href="#visitors">
-                <span class="tp-jump-icon">
-                  <Icon name={categoryIconName(visitors.icon)} />
-                </span>
-                <span class="tp-jump-title">{visitors.title}</span>
-                <span class="tp-jump-count">{t('list.comingSoonBadge')}</span>
-              </a>
-            </li>
-          </ul>
-        </div>
       </div>
     </details>
   </nav>
@@ -131,43 +117,41 @@ const facts = [
         <h2 class="tp-group-h" id={`${g.key}-h`}>
           {g.heading}
         </h2>
-        {g.items.map((c) => (
-          <div class="tp-topic" data-cluster={c.id} id={c.id}>
-            <div class="tp-intro">
-              <h3 class="tp-name">
-                <span class="tp-icon">
-                  <Icon name={categoryIconName(c.icon)} />
-                </span>
-                <a href={categoryUrl(c.id)}>{c.title}</a>
-              </h3>
-              <p class="tp-desc">{c.description}</p>
-              <a class="tp-browse" href={categoryUrl(c.id)}>
-                {t('homepage.clusterCards.browseAll', { count: readableIn(c) })}
-                <Icon name="chevron-right" />
-              </a>
+        {g.items.map((c) => {
+          const listed = listedIn(c);
+          const more = c.articles.length - listed.length;
+          return (
+            <div class="tp-topic" data-cluster={c.id} id={c.id}>
+              <div class="tp-intro">
+                <h3 class="tp-name">
+                  <span class="tp-icon">
+                    <Icon name={categoryIconName(c.icon)} />
+                  </span>
+                  <a href={categoryUrl(c.id)}>{c.title}</a>
+                </h3>
+                <p class="tp-desc">{c.description}</p>
+                <a class="tp-browse" href={categoryUrl(c.id)}>
+                  {t('homepage.clusterCards.browseAll', { count: readableIn(c) })}
+                  <Icon name="chevron-right" />
+                </a>
+              </div>
+              <div>
+                <LessonIndex
+                  articles={listed}
+                  label={t('list.lessonsIn', { topic: topicInSentence(c) })}
+                />
+                {more > 0 && (
+                  <a class="tp-more" href={categoryUrl(c.id)}>
+                    {t('topics.moreComing', { count: more })}
+                  </a>
+                )}
+              </div>
             </div>
-            <LessonIndex articles={c.articles} label={t('list.lessonsIn', { topic: c.title })} />
-          </div>
-        ))}
+          );
+        })}
       </section>
     ))
   }
-
-  <section class="tp-group" aria-labelledby="visitors-h">
-    <h2 class="tp-group-h" id="visitors-h">{t('home.sectionVisitors')}</h2>
-    <div class="tp-topic tp-visitors" id="visitors">
-      <p class="tp-visitors-note">
-        <span class="tp-icon">
-          <Icon name={categoryIconName(visitors.icon)} />
-        </span>
-        <span>{t('topics.visitorsNote')}</span>
-      </p>
-      <a class="tp-browse" href={visitorsUrl()}>
-        {t('topics.visitorsLink')}
-        <Icon name="chevron-right" />
-      </a>
-    </div>
-  </section>
 
   {/* The way on from the end of the library: a search, as on the 404 page. */}
   <p class="tp-end">
@@ -423,13 +407,19 @@ const facts = [
     transform: translateX(2px);
   }
 
-  .tp-visitors-note {
+  /* What the guide for visitors still has to come: a row like the lessons'
+     above it, in a coming-soon row's quieter ink. */
+  .tp-more {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    margin: 0;
-    max-width: var(--measure);
+    align-items: center;
+    min-height: 44px;
+    font-weight: var(--weight-ui);
     color: var(--color-text-secondary);
+  }
+  .tp-more:hover,
+  .tp-more:focus-visible {
+    color: var(--cluster-ink, var(--color-primary));
+    text-decoration: none;
   }
 
   .tp-end {

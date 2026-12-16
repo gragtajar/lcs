@@ -11,9 +11,14 @@ interface Props {
   heading: string;
   /** The section's address, when not the slug of its heading. */
   id?: string;
+  /**
+   * The section holds a component's rows (the visitors guide's lessons), not
+   * text: they take the column's full width and keep their own type and links.
+   */
+  rows?: boolean;
 }
 
-const { heading } = Astro.props;
+const { heading, rows = false } = Astro.props;
 const id =
   Astro.props.id ??
   heading
@@ -24,7 +29,7 @@ const id =
 
 <section class="info-section" id={id}>
   <h2 class="info-section-h">{heading}</h2>
-  <div class="info-section-body">
+  <div class={rows ? 'info-section-rows' : 'info-section-body'}>
     <slot />
   </div>
 </section>
@@ -56,6 +61,10 @@ const id =
     font-weight: var(--weight-heading);
     line-height: var(--leading-heading);
     letter-spacing: var(--tracking-heading);
+  }
+
+  .info-section-rows {
+    min-width: 0;
   }
 
   /* The lesson body's reading size and measure. */

@@ -17,12 +17,14 @@ import {
   resolveRelated,
   relatedLinkOf,
   nearestPublished,
+  upNext,
   categoryUrl,
   articleUrl,
 } from '../../lib/content';
 import { renderLessonBody } from '../../lib/markdown';
 import { getArticleImage, getArticleThumb, hasArticleImage } from '../../lib/images';
 import { t } from '../../lib/i18n';
+import { topicInSentence } from '../../lib/topic-text';
 import { articleJsonLd, breadcrumbJsonLd, CONTENT_LICENSE } from '../../lib/seo';
 
 // Generate ONE page per planned article — published or not.
@@ -48,7 +50,7 @@ const isComingSoon = !planned.published || !lesson;
 // For coming-soon articles we still need the breadcrumb, title, and a way back
 // to the topic. No body parsing, no related, no quiz.
 const rendered = isComingSoon ? null : renderLessonBody(lesson!.body);
-const related = isComingSoon ? [] : resolveRelated(lesson!.related);
+const next = isComingSoon ? undefined : upNext(planned, resolveRelated(lesson!.related));
 
 const canonical = articleUrl(planned);
 // Absolute URL for the ShareBar (Web Share API + per-platform intents).
@@ -58,7 +60,7 @@ const shareUrl = new URL(canonical, 'https://learncivicsense.in').toString();
 // meta_description string falls through. A stub says what it is instead of
 // borrowing the category's blurb for a lesson that is not there.
 const description = isComingSoon
-  ? t('article.comingSoonDescription', { category: cat.title })
+  ? t('article.comingSoonDescription', { category: topicInSentence(cat) })
   : lesson?.meta_description || lesson?.tldr?.[0] || cat.description || planned.title;
 
 // A stub still leads somewhere: the topic's published lesson nearest to it, in
@@ -108,6 +110,11 @@ const tocItems = isComingSoon
       ...(hasQuiz ? [{ id: QUIZ_SECTION_ID, text: t('quiz.title'), level: 2 as const }] : []),
     ];
 
+// Search covers coming-soon lessons too, after the readable ones. Not the
+// guide's: dozens of titles with "India" in them would push real lessons out of
+// the first results (ADR 013).
+const searchable = !isComingSoon || cat.group !== 'visitors';
+
 // The row thumbnail /search/ shows for a lesson with an illustration.
 const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
 
@@ -141,7 +148,7 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
   <div
     class={`article-page ${isComingSoon ? 'article-page-soon' : ''}`}
     data-cluster={cat.id}
-    data-pagefind-body
+    {...searchable ? { 'data-pagefind-body': '' } : {}}
   >
     {
       /* Pagefind meta — one attribute per key, kept hidden from layout. The search
@@ -179,7 +186,7 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
 
         {
           isComingSoon ? (
-            <ComingSoonBody categoryId={cat.id} categoryTitle={cat.title} onward={onward} />
+            <ComingSoonBody category={cat} onward={onward} />
           ) : (
             <>
               <ShareBar
@@ -229,7 +236,7 @@ const thumb = isComingSoon ? undefined : getArticleThumb(planned.id);
 
               {/* The ending, in this order: the next lesson (the page's last real
                    content), then the references, then a quiet share line. */}
-              <RelatedLinks next={related[0]} />
+              <RelatedLinks next={next} />
               <SourcesList sources={lesson!.sources} />
 
               <ShareBar

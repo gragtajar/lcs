@@ -52,3 +52,4 @@ Links to relevant code, external docs, related ADRs.
 | [010](./010-php-404-responder.md)        | The 404 page is sent by PHP           | Accepted              |
 | [011](./011-two-level-library.md)        | Two levels, topics and lessons        | Accepted              |
 | [012](./012-feedback-form.md)            | The feedback form (PHP, emailed)      | Accepted              |
+| [013](./013-visitors-guide.md)           | The visitors guide is a topic         | Accepted              |

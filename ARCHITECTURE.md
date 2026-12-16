@@ -27,7 +27,7 @@ sets it (the privacy page says so). The site has no analytics. BetterStack uptim
 
 | Layer                        | What it does                                                                                                                                                                         | Where                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| **Static HTML**              | The whole site renders at build time: about 235 pages, each an `index.html`, uploaded to the host as files.                                                                          | `src/pages/`, `dist/`          |
+| **Static HTML**              | The whole site renders at build time: about 300 pages, each an `index.html`, uploaded to the host as files.                                                                          | `src/pages/`, `dist/`          |
 | **Per-component scoped CSS** | Astro scopes `<style>` blocks per `.astro` file. Shared tokens + reset live in `src/styles/`.                                                                                        | `src/styles/`, every component |
 | **Preact islands**           | Six interactive surfaces (language menu, theme menu, search overlay, search page, TOC scroll-spy, lesson quiz) hydrate from JS chunks. Everything else is HTML.                      | `src/islands/`                 |
 | **PHP on the host**          | Two small scripts: `404.php` answers every missing address with the site's 404 page and a real 404 status (ADR-010); `feedback.php` takes the feedback form and emails it (ADR-012). | `public/`                      |
@@ -39,7 +39,7 @@ sets it (the privacy page says so). The site has no analytics. BetterStack uptim
 /[topic]/                  Topic page: every lesson in the topic, beside the topics sidebar
 /[topic]/[lesson]/         Lesson page: published OR coming-soon variant
 /topics/                   Every lesson, by topic
-/visitors/                 Visitors-module placeholder (Phase 4)
+/visitors/                 The guide for visitors to India: its lessons, by area (ADR-013)
 /search/                   Search results page (?q= is shareable)
 /feedback/                 Feedback form (+ /feedback/sent/ and /feedback/not-sent/ without JS)
 /about/ /privacy/ /terms/  About the site
