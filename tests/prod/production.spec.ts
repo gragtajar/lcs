@@ -96,7 +96,7 @@ test.describe('Production', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/civic sense, learnable/i);
     await expect(page.locator('.start-link')).toHaveCount(5);
-    await expect(page.locator('#topics .topics-link')).toHaveCount(14);
+    await expect(page.locator('#topics .topics-link')).toHaveCount(15);
 
     // The pre-paint script picked the theme the device asks for, and the tokens applied.
     await expect(page.locator('html')).toHaveAttribute('data-theme', scheme(info));

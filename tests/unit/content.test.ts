@@ -8,18 +8,20 @@ import {
   getCategory,
   findPlannedArticle,
   loadLessonForArticle,
-  loadVisitorsModule,
   resolveRelated,
   relatedLinkOf,
   nearestPublished,
+  upNext,
+  visitorsAreas,
   articleUrl,
   categoryUrl,
-  visitorsUrl,
   trimmedString,
   optionalTrimmedString,
   normaliseDate,
   parseLessonFile,
+  VISITORS_ID,
   type NavCategory,
+  type NavCategoryGroup,
   type PlannedArticle,
 } from '../../src/lib/content';
 
@@ -35,8 +37,18 @@ function anyComingSoonArticle() {
 }
 
 /** A made-up topic whose lessons are readable or not as `pattern` says ('r'/'-'). */
-function fakeTopic(pattern: string): PlannedArticle[] {
-  const cat = { id: 'fake', title: 'Fake', articles: [] as PlannedArticle[] } as NavCategory;
+function fakeTopic(pattern: string, group: NavCategoryGroup = 'india'): PlannedArticle[] {
+  const cat: NavCategory = {
+    id: 'fake',
+    title: 'Fake',
+    description: '',
+    icon: '',
+    lessonIdPrefix: 'fake',
+    contentDir: 'no-such-folder',
+    group,
+    articles: [],
+    lessonCount: pattern.length,
+  };
   cat.articles = [...pattern].map((ch, i) => ({
     id: `fake-${i}`,
     slug: `lesson-${i}`,
@@ -94,11 +106,12 @@ describe('loadTaxonomy()', () => {
 });
 
 describe('getNavCategories()', () => {
-  it('returns 11 India + 3 abroad = 14 navigable categories', () => {
+  it('returns 11 India + 3 abroad + the visitors guide = 15 navigable categories', () => {
     const nav = getNavCategories();
-    expect(nav).toHaveLength(14);
+    expect(nav).toHaveLength(15);
     expect(nav.filter((c) => c.group === 'india')).toHaveLength(11);
     expect(nav.filter((c) => c.group === 'abroad')).toHaveLength(3);
+    expect(nav.filter((c) => c.group === 'visitors').map((c) => c.id)).toEqual([VISITORS_ID]);
   });
 
   it('each category has a positive lessonCount and its lessons', () => {
@@ -110,7 +123,7 @@ describe('getNavCategories()', () => {
 
   it("lists a topic's lessons in taxonomy order: its subtopics one after another", () => {
     const tax = loadTaxonomy();
-    for (const raw of [...tax.clusters, ...tax.abroad_packs]) {
+    for (const raw of [...tax.clusters, ...tax.abroad_packs, tax.visitors_module]) {
       const planned = raw.subtopics.flatMap((s) => s.planned_lessons.map((p) => p.id));
       expect(getCategory(raw.id)?.articles.map((a) => a.id)).toEqual(planned);
     }
@@ -232,13 +245,50 @@ describe('loadLessonForArticle()', () => {
   });
 });
 
-describe('loadVisitorsModule()', () => {
-  it('returns a single module with 10 subtopics and a phase-4 status', () => {
-    const v = loadVisitorsModule();
-    expect(v.id).toBe('visitors');
-    expect(v.phase).toBe(4);
-    expect(v.subtopicCount).toBe(v.subtopics.length);
-    expect(v.lessonCount).toBeGreaterThan(0);
+describe('the guide for visitors to India', () => {
+  const guide = getCategory(VISITORS_ID)!;
+
+  it('reads its lessons from 04-foreigners-to-india', () => {
+    const readable = guide.articles.filter((a) => a.published);
+    expect(readable.length).toBeGreaterThan(0);
+    for (const a of readable) {
+      const lesson = loadLessonForArticle(a);
+      expect(lesson?.id).toBe(a.id);
+      expect(lesson?.cluster).toBe(VISITORS_ID);
+      expect(articleUrl(a)).toBe(`/visitors/${a.slug}/`);
+    }
+  });
+
+  it('visitorsAreas() holds every lesson once, the areas with something to read first', () => {
+    const areas = visitorsAreas();
+    const ids = areas.flatMap((area) => area.articles.map((a) => a.id));
+    expect([...ids].sort()).toEqual(guide.articles.map((a) => a.id).sort());
+    const readable = areas.map((area) => area.articles.some((a) => a.published));
+    expect(readable).toEqual([...readable].sort((a, b) => Number(b) - Number(a)));
+    for (const area of areas) expect(area.title.length).toBeGreaterThan(0);
+  });
+});
+
+describe('upNext()', () => {
+  const link = (id: string, minutes?: number) => ({
+    id,
+    title: id,
+    url: '/',
+    category: '',
+    minutes,
+  });
+
+  it("is the author's first related lesson, readable or not, outside the guide", () => {
+    const a = findPlannedArticle('traffic', 'the-case-against-honking')!;
+    expect(upNext(a, [link('one'), link('two', 3)])?.id).toBe('one');
+    expect(upNext(a, [])).toBeUndefined();
+  });
+
+  it('is the first that can be read in the guide, or else its nearest readable lesson', () => {
+    const list = fakeTopic('rr-', 'visitors');
+    expect(upNext(list[0]!, [link('one'), link('two', 3)])?.id).toBe('two');
+    expect(upNext(list[0]!, [link('one')])?.id).toBe('fake-1');
+    expect(upNext(fakeTopic('r', 'visitors')[0]!, [link('one')])).toBeUndefined();
   });
 });
 
@@ -301,8 +351,8 @@ describe('URL helpers', () => {
     expect(articleUrl(a)).toBe(`/${c.id}/${a.slug}/`);
   });
 
-  it('categoryUrl and visitorsUrl format consistently', () => {
+  it('categoryUrl is the topic id with a trailing slash', () => {
     expect(categoryUrl('traffic')).toBe('/traffic/');
-    expect(visitorsUrl()).toBe('/visitors/');
+    expect(categoryUrl(VISITORS_ID)).toBe('/visitors/');
   });
 });

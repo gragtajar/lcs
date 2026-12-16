@@ -2,8 +2,8 @@
 // its content last changed.
 //
 // Built from the lessons themselves rather than from the list of built pages:
-// pages that are kept out of search (coming-soon lessons, /search/, /visitors/,
-// /feedback/, the 404) are left out, and a lesson's date is its own
+// pages that are kept out of search (coming-soon lessons, /search/, /feedback/,
+// the 404) are left out, and a lesson's date is its own
 // `last_updated`, not the build time. Google uses lastmod only while it stays
 // accurate; a date that moves on every deploy teaches it to ignore the field.
 // tests/e2e/smoke.spec.ts checks that every built page is either listed here or

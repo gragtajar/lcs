@@ -19,13 +19,17 @@ import {
 } from '../../lib/content';
 import { categoryIconName } from '../../lib/icons';
 import { t } from '../../lib/i18n';
+import { topicFacts } from '../../lib/topic-text';
 import { hasArticleImage } from '../../lib/images';
 import { imagekitEndpoint } from '../../lib/imagekit';
 import { breadcrumbJsonLd, collectionJsonLd, snippetDescription } from '../../lib/seo';
 
-// Static path generation covers all 14 navigable categories (clusters + abroad packs).
+// Every topic but the guide for visitors, which has a page of its own
+// (src/pages/visitors/index.astro).
 export function getStaticPaths() {
-  return getNavCategories().map((c) => ({ params: { category: c.id } }));
+  return getNavCategories()
+    .filter((c) => c.group !== 'visitors')
+    .map((c) => ({ params: { category: c.id } }));
 }
 
 const { category } = Astro.params;
@@ -39,19 +43,8 @@ for (const a of articles) {
   if (a.published) lessonsByArticleId.set(a.id, loadLessonForArticle(a));
 }
 
-// One line of facts a picker needs: how many lessons are readable, how long
-// they take together, how many are still being written.
 const published = articles.filter((a) => lessonsByArticleId.get(a.id));
-const comingSoonCount = articles.length - published.length;
-const totalMinutes = published.reduce(
-  (n, a) => n + (lessonsByArticleId.get(a.id)?.length_min ?? 0),
-  0,
-);
-const facts = [
-  t('list.lessonCount', { count: published.length }),
-  published.length > 0 ? t('list.totalMinutes', { n: totalMinutes }) : '',
-  comingSoonCount > 0 ? t('list.comingSoonCount', { count: comingSoonCount }) : '',
-].filter(Boolean);
+const facts = topicFacts(articles);
 
 // The lessons' illustrations load by script as they near the screen, so the
 // browser can't see them coming from the HTML: open the connection to

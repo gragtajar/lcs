@@ -21,7 +21,7 @@ describe('sitemapEntries()', () => {
   });
 
   it('leaves out the pages kept out of search', () => {
-    for (const path of ['/search/', '/visitors/', '/feedback/']) expect(paths).not.toContain(path);
+    for (const path of ['/search/', '/feedback/']) expect(paths).not.toContain(path);
   });
 
   it("dates a lesson by its own last update, and a topic by its newest lesson's", () => {

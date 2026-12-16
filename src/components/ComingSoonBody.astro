@@ -8,28 +8,29 @@
 import Icon from './Icon.astro';
 import RelatedLinks from './RelatedLinks.astro';
 import { t } from '../lib/i18n';
+import { topicInSentence } from '../lib/topic-text';
 import { categoryUrl } from '../lib/content';
-import type { RelatedLink } from '../lib/content';
+import type { NavCategory, RelatedLink } from '../lib/content';
 
 interface Props {
-  categoryId: string;
-  categoryTitle: string;
+  category: NavCategory;
   /** The topic's published lesson nearest to this one; none when it has nothing to read yet. */
   onward: RelatedLink | undefined;
 }
 
-const { categoryId, categoryTitle, onward } = Astro.props;
+const { category, onward } = Astro.props;
+const where = topicInSentence(category);
 ---
 
 <section class="cs" data-pagefind-ignore>
   <p class="cs-status">{t('article.comingSoonHeading')}</p>
 
-  <RelatedLinks next={onward} heading={t('article.meanwhileIn', { where: categoryTitle })} />
+  <RelatedLinks next={onward} heading={t('article.meanwhileIn', { where })} />
 
   {
     onward ? (
-      <a class="cs-all" href={categoryUrl(categoryId)}>
-        {t('article.allLessonsIn', { topic: categoryTitle })}
+      <a class="cs-all" href={categoryUrl(category.id)}>
+        {t('article.allLessonsIn', { topic: where })}
         <Icon name="chevron-right" />
       </a>
     ) : (

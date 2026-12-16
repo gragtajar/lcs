@@ -6,19 +6,20 @@ import { t } from '../lib/i18n';
 import type { NavCategory } from '../lib/content';
 
 interface Props {
-  /** All 14 navigable categories (11 India + 3 abroad). Visitors is excluded. */
+  /** Every topic, the guide for visitors to India included. */
   categories: NavCategory[];
   /** The topic whose page this is. */
   activeCategory: string;
 }
 const { categories, activeCategory } = Astro.props;
 
-// Two visual groups inside the sidebar, mirroring the homepage.
+// Two visual groups inside the sidebar, mirroring the homepage. The guide for
+// visitors is about India, so it closes the India group.
 const groups: Array<{ key: string; label: string; items: NavCategory[] }> = [
   {
     key: 'india',
     label: t('home.sectionIndia'),
-    items: categories.filter((c) => c.group === 'india'),
+    items: categories.filter((c) => c.group !== 'abroad'),
   },
   {
     key: 'abroad',
@@ -121,8 +122,8 @@ const readable = (c: NavCategory) => c.articles.filter((a) => a.published).lengt
 
 <style>
   /* A quiet navigation column: no panel behind it, no tree lines, no pills.
-     Only the current topic carries its colour; the other thirteen icons stay
-     in muted ink so a 14-hue column does not out-shout the page. */
+     Only the current topic carries its colour; the other icons stay
+     in muted ink so a many-hued column does not out-shout the page. */
   .sidebar {
     padding: var(--space-4) var(--space-3) var(--space-6);
     height: 100%;

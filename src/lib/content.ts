@@ -5,12 +5,13 @@
 //     {id, slug, title, format} and is rendered — either as a real article
 //     (file exists + status published, or in the launch allowlist) or as a
 //     coming-soon placeholder.
-//   - 11 India clusters AND 3 abroad packs share the article routing shape
-//     /{category}/{slug}/. The visitors module is a separate flow.
+//   - 11 India clusters, 3 abroad packs and the guide for visitors to India
+//     share the article routing shape /{category}/{slug}/ (ADR 013).
 //   - The site has two levels, topics and lessons (ADR 011). The taxonomy still
 //     groups each topic's lessons into subtopics; that grouping is editorial
 //     only: it orders a topic's lessons (so related ones stay together) and is
-//     never shown, linked, or put in a URL. The pre-2026-09-28 addresses
+//     never linked or put in a URL. Only /visitors/ shows it, as the guide's
+//     areas. The pre-2026-09-28 addresses
 //     /{category}/{subtopic}/{slug}/ and /{category}/{subtopic}/ redirect
 //     (public/.htaccess).
 //   - All counts come from taxonomy. We never recompute "published vs planned"
@@ -34,6 +35,10 @@ const CONTENT_ROOT = path.resolve(process.cwd(), CONTENT_REPO_PATH);
 const TAXONOMY_PATH = path.join(CONTENT_ROOT, '01-taxonomy', 'taxonomy.json');
 const CLUSTERS_ROOT = path.join(CONTENT_ROOT, '02-clusters');
 const ABROAD_ROOT = path.join(CONTENT_ROOT, '03-abroad');
+const VISITORS_ROOT = path.join(CONTENT_ROOT, '04-foreigners-to-india');
+
+/** The guide for visitors to India: its taxonomy id, and its address. */
+export const VISITORS_ID = 'visitors';
 
 // ---------- Raw taxonomy shapes (v2) ----------
 
@@ -47,10 +52,7 @@ export interface RawPlannedLesson {
 export interface RawSubtopic {
   id: string;
   title: Record<string, string>;
-  default_format: LessonFormat;
-  estimated_lessons: number;
   planned_lessons: RawPlannedLesson[];
-  lesson_count?: number;
 }
 
 export interface RawCluster {
@@ -58,30 +60,9 @@ export interface RawCluster {
   title: Record<string, string>;
   icon: string;
   lesson_id_prefix: string;
-  estimated_lessons: number;
   description: Record<string, string>;
   subtopics: RawSubtopic[];
   lesson_count?: number;
-  subtopic_count?: number;
-}
-
-export interface RawVisitorsSubtopic {
-  id: string;
-  title: Record<string, string>;
-  planned_lessons: RawPlannedLesson[];
-  estimated_lessons: number;
-}
-
-export interface RawVisitorsModule {
-  id: string;
-  title: Record<string, string>;
-  icon: string;
-  phase: number;
-  status: string;
-  description: Record<string, string>;
-  subtopics: RawVisitorsSubtopic[];
-  lesson_count?: number;
-  subtopic_count?: number;
 }
 
 export interface RawTaxonomy {
@@ -89,7 +70,7 @@ export interface RawTaxonomy {
   platform: { name: string; default_locale: string };
   clusters: RawCluster[];
   abroad_packs: RawCluster[];
-  visitors_module: RawVisitorsModule;
+  visitors_module: RawCluster;
 }
 
 // ---------- Lesson shapes (parsed from .md frontmatter) ----------
@@ -179,13 +160,13 @@ export function loadTaxonomy(): RawTaxonomy {
   return cachedTaxonomy;
 }
 
-// ---------- Navigable Category (cluster OR abroad pack) ----------
+// ---------- Navigable Category (cluster, abroad pack OR visitors guide) ----------
 //
-// Both India clusters and abroad packs share the same /{category}/{slug}/
-// routing. We unify them as `NavCategory` for the sidebar, category page, and
-// article route. The visitors module is intentionally NOT a NavCategory.
+// They all share the same /{category}/{slug}/ routing. We unify them as
+// `NavCategory`, so counts, search, the sitemaps and every list of topics cover
+// them all. Only the guide's own page differs (src/pages/visitors/index.astro).
 
-export type NavCategoryGroup = 'india' | 'abroad';
+export type NavCategoryGroup = 'india' | 'abroad' | 'visitors';
 
 export interface NavCategory {
   id: string;
@@ -324,8 +305,8 @@ function buildNavCategory(
 }
 
 /**
- * All navigable categories (11 India clusters + 3 abroad packs), in taxonomy order.
- * Excludes the visitors module by design.
+ * All navigable categories in taxonomy order: 11 India clusters, 3 abroad packs,
+ * then the guide for visitors to India.
  */
 export function getNavCategories(locale: Locale = DEFAULT_LOCALE): NavCategory[] {
   if (cachedNav) return cachedNav;
@@ -333,6 +314,7 @@ export function getNavCategories(locale: Locale = DEFAULT_LOCALE): NavCategory[]
   const out: NavCategory[] = [];
   for (const c of tax.clusters) out.push(buildNavCategory(c, 'india', CLUSTERS_ROOT, locale));
   for (const p of tax.abroad_packs) out.push(buildNavCategory(p, 'abroad', ABROAD_ROOT, locale));
+  out.push(buildNavCategory(tax.visitors_module, 'visitors', VISITORS_ROOT, locale));
   cachedNav = out;
   return out;
 }
@@ -361,35 +343,28 @@ export function findArticleById(
   return undefined;
 }
 
-// ---------- Visitors module (separate flow) ----------
+// ---------- The visitors guide's areas ----------
 
-export interface VisitorsView {
+export interface VisitorsArea {
   id: string;
   title: string;
-  description: string;
-  icon: string;
-  phase: number;
-  subtopics: Array<{ id: string; title: string; estimatedLessons: number }>;
-  lessonCount: number;
-  subtopicCount: number;
+  articles: PlannedArticle[];
 }
 
-export function loadVisitorsModule(locale: Locale = DEFAULT_LOCALE): VisitorsView {
-  const vm = loadTaxonomy().visitors_module;
-  return {
-    id: vm.id,
-    title: pickI18n(vm.title, locale),
-    description: pickI18n(vm.description, locale),
-    icon: vm.icon,
-    phase: vm.phase,
-    subtopics: vm.subtopics.map((s) => ({
-      id: s.id,
-      title: pickI18n(s.title, locale),
-      estimatedLessons: s.estimated_lessons,
-    })),
-    lessonCount: vm.lesson_count ?? vm.subtopics.reduce((n, s) => n + s.estimated_lessons, 0),
-    subtopicCount: vm.subtopic_count ?? vm.subtopics.length,
-  };
+/**
+ * The guide's lessons grouped by area, for its own page: 64 lessons in one list
+ * would be hard to scan. Areas with something to read come first, each set in
+ * taxonomy order, so the readable lessons are not below dozens still to come.
+ */
+export function visitorsAreas(locale: Locale = DEFAULT_LOCALE): VisitorsArea[] {
+  const byId = new Map(getCategory(VISITORS_ID, locale)?.articles.map((a) => [a.id, a]));
+  const areas = loadTaxonomy().visitors_module.subtopics.map((s) => ({
+    id: s.id,
+    title: pickI18n(s.title, locale),
+    articles: s.planned_lessons.flatMap((p) => byId.get(p.id) ?? []),
+  }));
+  const readable = (a: VisitorsArea) => a.articles.some((x) => x.published);
+  return [...areas.filter(readable), ...areas.filter((a) => !readable(a))];
 }
 
 // ---------- Lesson file loading (for real articles only) ----------
@@ -644,6 +619,18 @@ export function relatedLinkOf(a: PlannedArticle): RelatedLink {
 }
 
 /**
+ * The lesson the "Up next" card leads to: the first one the author listed. The
+ * visitors guide is being written two lessons a day and its lessons mostly point
+ * at ones still to come, so there it is the first that can be read, or else the
+ * guide's nearest readable lesson.
+ */
+export function upNext(a: PlannedArticle, related: RelatedLink[]): RelatedLink | undefined {
+  if (a.category.group !== 'visitors') return related[0];
+  const nearest = nearestPublished(a);
+  return related.find((r) => r.minutes) ?? (nearest && relatedLinkOf(nearest));
+}
+
+/**
  * The published lesson nearest to `a` in its topic's order, looking one step
  * after it, then one before, then two after, and so on. A lesson's neighbours
  * in the taxonomy are the ones most like it (they were grouped together), so
@@ -669,8 +656,4 @@ export function articleUrl(a: { category: NavCategory; slug: string }): string {
 
 export function categoryUrl(categoryId: string): string {
   return `/${categoryId}/`;
-}
-
-export function visitorsUrl(): string {
-  return `/visitors/`;
 }

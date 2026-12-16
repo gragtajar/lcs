@@ -195,11 +195,12 @@ for "not yet" and "not right", and fourteen topic inks.
 
 **The Topic Ink Rule.** Each of the 14 topics carries an ink and a soft tint
 (`data-cluster` on any ancestor sets `--cluster-ink` and `--cluster-soft`; the
-brand teal is the fallback). All 14 inks share one OKLCH lightness per theme
-and nearly one chroma (Universal core's is lower), so no topic shouts louder
-than another. Every ink is at least 4.6:1 on its soft tint, 5.1:1 on the page
-and the sheet, and 4.66:1 on sheet-alt. Use the ink for a topic's icon, its
-format word and its hover, never for body text.
+brand teal is the fallback, and the colour of the visitors guide, the 15th
+topic). All 14 inks share one OKLCH lightness per theme and nearly one chroma
+(Universal core's is lower), so no topic shouts louder than another. Every ink
+is at least 4.6:1 on its soft tint, 5.1:1 on the page and the sheet, and 4.66:1
+on sheet-alt. Use the ink for a topic's icon, its format word and its hover,
+never for body text.
 
 **The Amber Rule.** Amber means "not yet" or "not right". A finished, correct
 thing is never amber.

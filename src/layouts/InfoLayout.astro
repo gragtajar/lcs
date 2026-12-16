@@ -5,7 +5,8 @@
 // the 4/8 grid the homepage and /topics/ use (InfoSection.astro), its name on
 // the left and its text on the right, between hairlines. A page may end with a
 // way on (the `end` slot), laid under the text column. /visitors/ uses it too,
-// with its icon in the heading and kept out of search until it has lessons.
+// with its icon in the heading, its areas as the sections, and its structured
+// data in the `head` slot.
 import BaseLayout from './BaseLayout.astro';
 import Breadcrumb from '../components/Breadcrumb.astro';
 import Icon from '../components/Icon.astro';
@@ -25,24 +26,14 @@ interface Props {
   facts?: string[];
   /** An icon drawn in the heading, as a topic page draws its own. */
   icon?: IconName;
-  /** Keep the page out of search engines (BaseLayout's noindex). */
-  noindex?: boolean;
 }
 
-const {
-  title,
-  description,
-  heading,
-  lede,
-  updated,
-  facts = [],
-  icon,
-  noindex = false,
-} = Astro.props;
+const { title, description, heading, lede, updated, facts = [], icon } = Astro.props;
 const hasFacts = Boolean(updated) || facts.length > 0;
 ---
 
-<BaseLayout title={title} description={description} width="wide" noindex={noindex}>
+<BaseLayout title={title} description={description} width="wide">
+  <slot name="head" slot="head" />
   <Breadcrumb items={[{ label: t('nav.home'), href: '/' }, { label: title }]} />
 
   <article class="info">

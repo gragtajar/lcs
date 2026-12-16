@@ -1,53 +1,69 @@
 ---
-// For visitors to India: the guide that is being written. It reads like the
-// site's other pages about itself (InfoLayout): the heading with its icon, one
-// lede that says plainly there is nothing to read yet (the words /topics/ uses
-// to link here), and a facts line. Then what the guide will cover, as plain
-// rows (nothing in them is a link yet), and a way on: the library's lessons on
-// everyday India, which already apply to a visitor, and an invitation to
-// suggest a lesson. No phase numbers or planning language: they meant nothing
-// to a visitor.
-//
-// Out of search engines (noindex) until it has lessons: today it lists only
-// plans.
+// For visitors to India: the guide, a topic like the others (ADR 013) with a
+// page of its own. The topic pages' single list would put its first lessons
+// below dozens still to come, so here the lessons are grouped by area, and the
+// areas with something to read come first. Each area is a side-heading block on
+// the 4/8 grid with the rows /topics/ uses: a title and its reading time, or
+// "Coming soon". It ends with a way on: the library's lessons on everyday
+// India, which already apply to a visitor, and an invitation to suggest one.
 import InfoLayout from '../../layouts/InfoLayout.astro';
 import InfoSection from '../../components/InfoSection.astro';
+import LessonIndex from '../../components/LessonIndex.astro';
 import { categoryIconName } from '../../lib/icons';
-import { loadVisitorsModule } from '../../lib/content';
+import {
+  VISITORS_ID,
+  articleUrl,
+  categoryUrl,
+  getCategory,
+  visitorsAreas,
+} from '../../lib/content';
 import { getTopicIndex } from '../../lib/homepage-data';
 import { t } from '../../lib/i18n';
+import { topicFacts } from '../../lib/topic-text';
+import { breadcrumbJsonLd, collectionJsonLd, snippetDescription } from '../../lib/seo';
 
-const visitors = loadVisitorsModule();
-const plannedTotal = visitors.subtopics.reduce((n, s) => n + s.estimatedLessons, 0);
-const facts = [
-  t('home.areaCount', { count: visitors.subtopics.length }),
-  t('visitors.plannedTotal', { count: plannedTotal }),
-];
+const guide = getCategory(VISITORS_ID)!;
 // The India topics, in the library's order, with what each has to read now.
-const india = getTopicIndex().find((g) => g.key === 'india')?.items ?? [];
+const india = (getTopicIndex().find((g) => g.key === 'india')?.items ?? []).filter(
+  (topic) => topic.id !== VISITORS_ID,
+);
+
+// Structured data, as on every topic page: the trail, and the page as a
+// collection of the lessons that can be read now.
+const breadcrumbLd = breadcrumbJsonLd([
+  { name: 'Home', url: '/' },
+  { name: guide.title, url: categoryUrl(guide.id) },
+]);
+const collectionLd = collectionJsonLd({
+  name: guide.title,
+  description: guide.description,
+  url: new URL(categoryUrl(guide.id), 'https://learncivicsense.in').toString(),
+  items: guide.articles
+    .filter((a) => a.published)
+    .map((a) => ({ name: a.title, url: articleUrl(a) })),
+});
 ---
 
 <InfoLayout
-  title={visitors.title}
-  description={t('topics.visitorsNote')}
-  heading={visitors.title}
-  lede={t('topics.visitorsNote')}
-  facts={facts}
-  icon={categoryIconName(visitors.icon)}
-  noindex
+  title={guide.title}
+  description={snippetDescription(guide.description)}
+  heading={guide.title}
+  lede={guide.description}
+  facts={topicFacts(guide.articles)}
+  icon={categoryIconName(guide.icon)}
 >
-  <InfoSection heading={t('topics.visitorsLink')} id="cover">
-    <ul aria-label={t('topics.visitorsLink')}>
-      {
-        visitors.subtopics.map((s) => (
-          <li class="vs-row">
-            <span class="vs-area">{s.title}</span>
-            <span class="vs-count">{t('visitors.areaLessons', { count: s.estimatedLessons })}</span>
-          </li>
-        ))
-      }
-    </ul>
-  </InfoSection>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(collectionLd)} />
+  </Fragment>
+
+  {
+    visitorsAreas().map((area) => (
+      <InfoSection heading={area.title} id={area.id} rows>
+        <LessonIndex articles={area.articles} label={t('list.lessonsIn', { topic: area.title })} />
+      </InfoSection>
+    ))
+  }
 
   <InfoSection heading={t('visitors.meanwhileHeading')} id="meanwhile">
     <p>{t('visitors.meanwhileIntro')}</p>
@@ -81,10 +97,6 @@ const india = getTopicIndex().find((g) => g.key === 'india')?.items ?? [];
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-4);
-  }
-  /* Not written yet, like a coming-soon lesson's row on /topics/. */
-  .vs-area {
-    color: var(--color-text-secondary);
   }
   .vs-count {
     flex-shrink: 0;

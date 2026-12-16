@@ -21,7 +21,7 @@
     "assert": {
       "assertMatrix": [
         {
-          "matchingUrlPattern": "^(?!.*/(search|visitors)/).*$",
+          "matchingUrlPattern": "^(?!.*/search/).*$",
           "preset": "lighthouse:no-pwa",
           "assertions": {
             "categories:performance": ["error", { "minScore": 0.95 }],
@@ -39,7 +39,7 @@
           }
         },
         {
-          "matchingUrlPattern": "/(search|visitors)/",
+          "matchingUrlPattern": "/search/",
           "preset": "lighthouse:no-pwa",
           "assertions": {
             "categories:performance": ["error", { "minScore": 0.95 }],
