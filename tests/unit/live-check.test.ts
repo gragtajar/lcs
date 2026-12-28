@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
+  isDown,
   judge,
   judgeSitemap,
   pageLinks,
   assetLinks,
   importLinks,
+  noAnswerReason,
   EXTRA_PAGES,
 } from '../../scripts/live-check.mjs';
 
@@ -34,6 +36,35 @@ describe('Live check', () => {
     expect(judge(0, '', true).verdict).toBe('unreachable');
     expect(judge(503, '', true).verdict).toBe('unreachable');
     expect(judge(429, '', true).verdict).toBe('unreachable');
+  });
+
+  it('calls the site down only when no address answered or every one is a server error', () => {
+    const none = { status: 0, body: '' };
+    // 25 to 28 December 2026: the certificate had expired, so nothing answered.
+    expect(isDown([none, none])).toBe(true);
+    expect(isDown([none, { status: 503, body: 'Service Unavailable' }])).toBe(true);
+    // One address alone can be slow.
+    expect(isDown([none, { status: 200, body: page }])).toBe(false);
+    expect(isDown([none, { status: 404, body: '' }])).toBe(false);
+    // Answers that hide the site from this machine only.
+    const challenge = { status: 200, body: '<title>One moment, please...</title>' };
+    expect(isDown([challenge, challenge])).toBe(false);
+    expect(isDown([none, challenge])).toBe(false);
+    expect(isDown([none, { status: 429, body: '' }])).toBe(false);
+  });
+
+  it('says why nothing answered', () => {
+    const failed = (code: string) =>
+      Object.assign(new TypeError('fetch failed'), { cause: { code } });
+    expect(noAnswerReason(failed('CERT_HAS_EXPIRED'))).toBe(
+      'no answer: its certificate has expired',
+    );
+    expect(noAnswerReason(failed('ECONNREFUSED'))).toBe('no answer: ECONNREFUSED');
+    expect(noAnswerReason(new DOMException('x', 'TimeoutError'))).toBe('no answer in 30 s');
+    expect(noAnswerReason(undefined)).toBe('no answer');
+    expect(judge(0, '', true, 'no answer: ECONNREFUSED').reason).toBe('no answer: ECONNREFUSED');
+    expect(judgeSitemap(0, '', 'no answer in 30 s').reason).toBe('no answer in 30 s');
+    expect(judgeSitemap(0, '').reason).toBe('no answer');
   });
 
   it('needs only bytes from a script, stylesheet or font', () => {

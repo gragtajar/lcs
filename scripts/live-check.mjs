@@ -18,10 +18,16 @@
 //                host's bot check instead of the page (scripts/host-injection.mjs):
 //                a deploy would not help, so it is only reported
 //
+// When neither the sitemap nor /topics/ answers at all, the site is down for
+// this machine and nothing else is fetched. From 25 to 28 December 2026 every
+// run met that (the certificate had expired) and still ended green, so nobody
+// knew. The bot check is not "down": the host answered.
+//
 // Usage:
 //   node scripts/live-check.mjs [--origin https://learncivicsense.in] [--github]
-// Exits 1 when anything is broken. With --github it always exits 0 and writes
-// `broken` (true/false) and `summary` to $GITHUB_OUTPUT for the workflow.
+// Exits 1 when anything is broken, or nothing could be read. With --github it
+// always exits 0 and writes `broken` and `down` (true/false) and `summary` to
+// $GITHUB_OUTPUT for the workflow, which decides.
 
 import { appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -79,24 +85,33 @@ export function importLinks(js) {
 }
 
 /** Whether a served sitemap is whole: 200, not empty, ending in </urlset>. */
-export function judgeSitemap(status, body) {
+export function judgeSitemap(status, body, noAnswer) {
   if (status === 200 && isHostChallenge(body)) {
     return { verdict: 'unreachable', reason: "the host's bot check" };
   }
-  const page = judge(status, body, false);
+  const page = judge(status, body, false, noAnswer);
   if (page.verdict !== 'whole') return page;
   return /<\/urlset>\s*$/.test(body)
     ? page
     : { verdict: 'broken', reason: `cut off (${body.length} bytes, no </urlset>)` };
 }
 
+/** Why a request got no answer, from the error fetch() threw. */
+export function noAnswerReason(error) {
+  const code = error?.cause?.code ?? error?.code;
+  if (code === 'CERT_HAS_EXPIRED') return 'no answer: its certificate has expired';
+  if (error?.name === 'TimeoutError') return 'no answer in 30 s';
+  return typeof code === 'string' ? `no answer: ${code}` : 'no answer';
+}
+
 /**
- * The verdict for one response. `status` is 0 when nothing answered.
+ * The verdict for one response. `status` is 0 when nothing answered, and
+ * `noAnswer` then says why.
  * Returns { verdict: 'whole' | 'broken' | 'unreachable', reason }.
  */
-export function judge(status, body, isPage) {
+export function judge(status, body, isPage, noAnswer = 'no answer') {
   if (status === 0 || status === 429 || status >= 500) {
-    return { verdict: 'unreachable', reason: status ? `HTTP ${status}` : 'no answer' };
+    return { verdict: 'unreachable', reason: status ? `HTTP ${status}` : noAnswer };
   }
   if (status === 200 && isHostChallenge(body)) {
     return { verdict: 'unreachable', reason: "the host's bot check" };
@@ -110,12 +125,24 @@ export function judge(status, body, isPage) {
   return { verdict: 'whole', reason: '' };
 }
 
+/**
+ * Whether the site is down for this machine: every address got no answer or a
+ * server error. The host's bot check and "too many requests" are answers: they
+ * mean only that this machine cannot see the site. One address alone can be slow.
+ */
+export function isDown(responses) {
+  return responses.every(
+    ({ status, body }) => (status === 0 || status >= 500) && !isHostChallenge(body),
+  );
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function fetchText(url) {
   for (let attempt = 1; ; attempt++) {
     let status;
     let body = '';
+    let noAnswer;
     try {
       const res = await fetch(url, {
         headers: { 'user-agent': 'lcs-live-check' },
@@ -123,11 +150,12 @@ async function fetchText(url) {
       });
       status = res.status;
       body = await res.text();
-    } catch {
+    } catch (error) {
       status = 0;
+      noAnswer = noAnswerReason(error);
     }
     const retry = status === 0 || status === 429 || status >= 500;
-    if (!retry || attempt >= 3) return { status, body };
+    if (!retry || attempt >= 3) return { status, body, noAnswer };
     await sleep(2000 * attempt);
   }
 }
@@ -156,15 +184,22 @@ async function main() {
 
   const sitemap = await fetchText(withBust('/sitemap-0.xml'));
   const topics = await fetchText(withBust('/topics/'));
-  const sitemapResult = { path: '/sitemap-0.xml', ...judgeSitemap(sitemap.status, sitemap.body) };
-  const topicsResult = { path: '/topics/', ...judge(topics.status, topics.body, true) };
+  const sitemapResult = {
+    path: '/sitemap-0.xml',
+    ...judgeSitemap(sitemap.status, sitemap.body, sitemap.noAnswer),
+  };
+  const topicsResult = {
+    path: '/topics/',
+    ...judge(topics.status, topics.body, true, topics.noAnswer),
+  };
   // Nothing answering at all, or only the host's bot check: this runner cannot
   // see the site, and a deploy would not change that.
   if (sitemapResult.verdict === 'unreachable' && topicsResult.verdict === 'unreachable') {
+    const down = isDown([sitemap, topics]);
     const msg = `Neither the sitemap (${sitemapResult.reason}) nor /topics/ (${topicsResult.reason}) could be read from this runner; nothing was judged.`;
     console.log(github ? `::warning title=Live check::${msg}` : msg);
     if (github) {
-      await appendFile(process.env.GITHUB_OUTPUT, `broken=false\nsummary=${msg}\n`);
+      await appendFile(process.env.GITHUB_OUTPUT, `broken=false\ndown=${down}\nsummary=${msg}\n`);
       return 0;
     }
     return 1;
@@ -182,8 +217,12 @@ async function main() {
   const pageList = [...pages].sort();
   const pageResults = await inPool(pageList, async (path) => {
     if (path === '/topics/') return { ...topicsResult, assets: assetLinks(topics.body) };
-    const { status, body } = await fetchText(withBust(path));
-    return { path, ...judge(status, body, true), assets: status === 200 ? assetLinks(body) : [] };
+    const { status, body, noAnswer } = await fetchText(withBust(path));
+    return {
+      path,
+      ...judge(status, body, true, noAnswer),
+      assets: status === 200 ? assetLinks(body) : [],
+    };
   });
   // Every file the pages load, then the scripts those import, until none is new.
   const seen = new Set();
@@ -192,9 +231,9 @@ async function main() {
   while (queue.length) {
     queue.forEach((a) => seen.add(a));
     const results = await inPool(queue.sort(), async (path) => {
-      const { status, body } = await fetchText(withBust(path));
+      const { status, body, noAnswer } = await fetchText(withBust(path));
       const imports = status === 200 && path.endsWith('.js') ? importLinks(body) : [];
-      return { path, ...judge(status, body, false), imports };
+      return { path, ...judge(status, body, false, noAnswer), imports };
     });
     assetResults.push(...results);
     queue = [...new Set(results.flatMap((r) => r.imports))].filter((a) => !seen.has(a));
@@ -221,7 +260,7 @@ async function main() {
   if (github) {
     await appendFile(
       process.env.GITHUB_OUTPUT,
-      `broken=${broken.length > 0}\nsummary=${summary.slice(0, 900)}\n`,
+      `broken=${broken.length > 0}\ndown=false\nsummary=${summary.slice(0, 900)}\n`,
     );
     return 0;
   }

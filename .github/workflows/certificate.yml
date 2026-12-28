@@ -1,0 +1,35 @@
+name: Certificate check
+
+# The HTTPS certificate is renewed by hand (docs/runbooks/deploy.md, "The HTTPS
+# certificate"). Every day this reads the one the live site serves, on both
+# addresses, and turns red from 21 days before it ends until it is renewed. The
+# previous one expired on 25 December 2026 with nobody warned.
+#
+# To see what a warning looks like, start it by hand with a large number of days.
+
+on:
+  schedule:
+    - cron: '23 4 * * *' # 09:53 IST
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Warn when fewer than this many days are left
+        default: '21'
+
+permissions:
+  contents: read
+
+jobs:
+  certificate:
+    name: Certificate has time left
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Read the certificate of both addresses
+        env:
+          DAYS: ${{ inputs.days || '21' }}
+        run: node scripts/certificate-check.mjs --days "$DAYS"
