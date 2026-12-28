@@ -162,6 +162,12 @@ owner installed the Let's Encrypt certificate on the 28th.
   `csp.secureserver.net`. Its own comment says opting out is done by contacting
   GoDaddy hosting support. Verification recognises exactly this injection and
   shows a warning on each run; anything else that differs from the build fails.
+- Since some time between 16 and 28 December 2026 the host redirects plain HTTP
+  to HTTPS itself, before `.htaccess` is read. It keeps the host name, so
+  `http://www.learncivicsense.in/` now takes two steps
+  (`https://www.learncivicsense.in/`, then the apex) instead of one. It is
+  probably cPanel's "Force HTTPS Redirect" (Domains). It leaves the folders
+  certificates are renewed through alone. Verification accepts either way.
 - Mail that PHP sends from this host lands in Gmail's spam folder, both from
   the server's own address and as `feedback@learncivicsense.in` (the domain
   has no SPF or DKIM records; tested in PR #37). Feedback emails therefore go
