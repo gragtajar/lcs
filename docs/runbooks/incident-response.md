@@ -13,11 +13,13 @@ during the incident.
 
 ## Signals (where alerts come from)
 
-| Source               | What it catches                | Where it pages                        |
-| -------------------- | ------------------------------ | ------------------------------------- |
-| BetterStack          | Site unreachable, 5xx from CDN | Email + optional Slack                |
-| Sentry               | Spike in client-side JS errors | Email on new error type, +10/hr alert |
-| Manual report (user) | Anything the others miss       | Issue triaged via `[bug]` template    |
+| Source               | What it catches                      | Where it pages                          |
+| -------------------- | ------------------------------------ | --------------------------------------- |
+| BetterStack          | Site unreachable, 5xx from CDN       | Email + optional Slack                  |
+| Sentry               | Spike in client-side JS errors       | Email on new error type, +10/hr alert   |
+| Live check           | Site down, pages empty or missing    | Red run in GitHub Actions (`deploy.md`) |
+| Certificate check    | HTTPS certificate ending or unusable | Red run in GitHub Actions (`deploy.md`) |
+| Manual report (user) | Anything the others miss             | Issue triaged via `[bug]` template      |
 
 ## Triage
 

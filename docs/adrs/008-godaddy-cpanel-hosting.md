@@ -91,6 +91,10 @@ Host on the GoDaddy account and deploy from GitHub Actions:
   A CDN in front of the host, or a later move, would address it.
 - **HSTS with `includeSubDomains; preload`** is sent, carried over from the old
   `_headers` policy. Every subdomain must keep working over HTTPS.
+- **The certificate is renewed by hand.** The host's own one was not renewed
+  and expired on 25 December 2026; the owner has used Let's Encrypt certificates
+  since the 28th. A daily check warns 21 days ahead (`docs/runbooks/deploy.md`,
+  "The HTTPS certificate").
 - **Content sync relies on a schedule.** GitHub pauses scheduled workflows in a
   public repository after 60 days without activity; a push re-enables it.
 - **Secrets:** `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`,

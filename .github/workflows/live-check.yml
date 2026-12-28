@@ -8,7 +8,12 @@ name: Live check
 # When a page is empty, cut off or missing, this starts Deploy production,
 # which uploads again every file the live site serves differently from the
 # build, and the run turns red so the failure is visible. A page that does not
-# answer is only reported: a deploy would not fix the host being slow or down.
+# answer is only reported: a deploy would not fix the host being slow.
+#
+# When nothing answers at all, a second machine tries again, and the run turns
+# red if it gets no answer either. (From 25 to 28 December 2026 an expired
+# certificate kept the site down while these runs stayed green.) The second
+# machine is there because the host sometimes ignores a single GitHub address.
 # GitHub may skip some scheduled runs under load; the next one catches up.
 
 on:
@@ -29,6 +34,8 @@ jobs:
     name: Every live page whole
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      down: ${{ steps.check.outputs.down }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,4 +60,30 @@ jobs:
             echo "A deploy is already running or queued; it repairs what differs from the build."
           fi
           echo "::error title=Live check::${SUMMARY}"
+          exit 1
+
+  confirm-down:
+    name: Ask again from another machine
+    needs: check
+    if: needs.check.outputs.down == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Wait out a short interruption
+        run: sleep 120
+      - name: Fetch every page and the files they load
+        id: check
+        run: node scripts/live-check.mjs --github
+      - name: Fail when the site is down
+        if: steps.check.outputs.down == 'true'
+        env:
+          SUMMARY: ${{ steps.check.outputs.summary }}
+        run: |
+          echo "::error title=The site is down::Two machines got no answer from learncivicsense.in. Open it in a browser, then see docs/runbooks/deploy.md, Live check. ${SUMMARY}"
           exit 1

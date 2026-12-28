@@ -112,9 +112,42 @@ and the scripts they import included (`scripts/live-check.mjs`).
   production**, which uploads it again, and the Live check run turns red.
 - An address that does not answer (timeout, 5xx) or answers with the host's
   bot check is only reported: a deploy would not fix that.
+- When neither the sitemap nor `/topics/` answers, a second GitHub machine tries
+  again two minutes later, and the run turns red (**The site is down**) if it
+  gets no answer either. The reason is in the message, "its certificate has
+  expired" included. Two machines, because the host sometimes ignores one GitHub
+  address: before the outage below that happened once in 30 runs. The bot check
+  never turns the run red.
 
 To run it on this machine: `node scripts/live-check.mjs` (exit 1 when anything
-is broken).
+is broken, or nothing answers).
+
+## The HTTPS certificate
+
+The certificate covers `learncivicsense.in` and `www.learncivicsense.in`, comes
+from Let's Encrypt and lasts 90 days. **It does not renew itself.** The owner
+renews it with CertSage, a password-protected page on the server that is not in
+this repo; a deploy never touches it, and it must not be deleted.
+
+**Certificate check** (`.github/workflows/certificate.yml`,
+`scripts/certificate-check.mjs`) reads the live certificate of both addresses
+every day and turns red from 21 days before it ends until it is renewed. It also
+turns red for a certificate browsers would refuse, and when it cannot read one.
+By hand: `node scripts/certificate-check.mjs`. To see what a warning looks like,
+start the workflow from the Actions tab with a large number of days.
+
+- To renew: run CertSage for both names, then run the check again.
+- GitHub reports a red run to the account that last changed the workflow's
+  schedule. Whether that arrives by email is that account's own setting.
+- GitHub pauses scheduled workflows in a public repository after 60 days without
+  activity, this one and Live check included. A quiet repository can therefore
+  miss the warning: keep a calendar reminder too.
+
+What happened in December 2026: the host's own ZeroSSL certificate was not
+renewed and expired on the 25th at 5:29 am IST. The site sends HSTS, so browsers
+refused it with no way past the warning. All nine Live check runs until the 28th
+got no answer and still ended green, because "no answer" was only a warning. The
+owner installed the Let's Encrypt certificate on the 28th.
 
 ## Known host behaviour
 
