@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import {
-  isDown,
+  isHeldBack,
+  isUnanswered,
   judge,
   judgeSitemap,
   pageLinks,
   assetLinks,
   importLinks,
   noAnswerReason,
+  unansweredIn,
   EXTRA_PAGES,
 } from '../../scripts/live-check.mjs';
 
@@ -38,19 +40,28 @@ describe('Live check', () => {
     expect(judge(429, '', true).verdict).toBe('unreachable');
   });
 
-  it('calls the site down only when no address answered or every one is a server error', () => {
-    const none = { status: 0, body: '' };
+  it('counts every address that gives no answer or a server error', () => {
+    const seen = (path: string, status: number, body = '') => ({
+      path,
+      heldBack: isHeldBack({ status, body }),
+      unanswered: isUnanswered({ status, body }),
+    });
+    const paths = (...results: ReturnType<typeof seen>[]) =>
+      unansweredIn(results).map((r) => r.path);
     // 25 to 28 December 2026: the certificate had expired, so nothing answered.
-    expect(isDown([none, none])).toBe(true);
-    expect(isDown([none, { status: 503, body: 'Service Unavailable' }])).toBe(true);
-    // One address alone can be slow.
-    expect(isDown([none, { status: 200, body: page }])).toBe(false);
-    expect(isDown([none, { status: 404, body: '' }])).toBe(false);
-    // Answers that hide the site from this machine only.
-    const challenge = { status: 200, body: '<title>One moment, please...</title>' };
-    expect(isDown([challenge, challenge])).toBe(false);
-    expect(isDown([none, challenge])).toBe(false);
-    expect(isDown([none, { status: 429, body: '' }])).toBe(false);
+    expect(paths(seen('/sitemap-0.xml', 0), seen('/topics/', 0))).toHaveLength(2);
+    // The sitemap and /topics/ answer, one page does not: that is enough.
+    expect(paths(seen('/topics/', 200, page), seen('/', 500), seen('/about/', 200, page))).toEqual([
+      '/',
+    ]);
+    expect(paths(seen('/', 200, page), seen('/gone/', 404), seen('/empty/', 200))).toEqual([]);
+    // The host holding this machine back: its silence says nothing about the site.
+    const challenge = '<title>One moment, please...</title>';
+    expect(paths(seen('/', 200, challenge), seen('/topics/', 200, challenge))).toEqual([]);
+    expect(paths(seen('/', 0), seen('/topics/', 200, challenge))).toEqual([]);
+    expect(paths(seen('/', 503), seen('/topics/', 429))).toEqual([]);
+    // A 5xx that carries the bot check is the bot check.
+    expect(isUnanswered({ status: 503, body: challenge })).toBe(false);
   });
 
   it('says why nothing answered', () => {

@@ -2,7 +2,7 @@ name: Certificate check
 
 # The HTTPS certificate is renewed by hand (docs/runbooks/deploy.md, "The HTTPS
 # certificate"). Every day this reads the one the live site serves, on both
-# addresses, and turns red from 21 days before it ends until it is renewed. The
+# addresses, and turns red from 35 days before it ends until it is renewed. The
 # previous one expired on 25 December 2026 with nobody warned.
 #
 # To see what a warning looks like, start it by hand with a large number of days.
@@ -14,7 +14,7 @@ on:
     inputs:
       days:
         description: Warn when fewer than this many days are left
-        default: '21'
+        default: '35'
 
 permissions:
   contents: read
@@ -31,5 +31,5 @@ jobs:
           node-version-file: .nvmrc
       - name: Read the certificate of both addresses
         env:
-          DAYS: ${{ inputs.days || '21' }}
+          DAYS: ${{ inputs.days || '35' }}
         run: node scripts/certificate-check.mjs --days "$DAYS"

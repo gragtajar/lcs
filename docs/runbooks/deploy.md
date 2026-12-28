@@ -110,17 +110,21 @@ and the scripts they import included (`scripts/live-check.mjs`).
 
 - A page (or the sitemap) that is empty, cut off or missing starts **Deploy
   production**, which uploads it again, and the Live check run turns red.
-- An address that does not answer (timeout, 5xx) or answers with the host's
-  bot check is only reported: a deploy would not fix that.
-- When neither the sitemap nor `/topics/` answers, a second GitHub machine tries
-  again two minutes later, and the run turns red (**The site is down**) if it
-  gets no answer either. The reason is in the message, "its certificate has
-  expired" included. Two machines, because the host sometimes ignores one GitHub
-  address: before the outage below that happened once in 30 runs. The bot check
-  never turns the run red.
+- When any address does not answer (timeout, 5xx), a deploy would not fix it. A
+  second GitHub machine tries again two minutes later, and the run turns red
+  (**The site does not answer**) if an address fails there too. The message names
+  the addresses and the reason, "its certificate has expired" included. Two
+  machines, because the host sometimes ignores one GitHub address: before the
+  outage below that happened once in 30 runs. In the 24 runs that saw the site,
+  every address answered.
+- After 10 addresses without an answer the run stops fetching, so it can report
+  before its time limit even when the host hangs.
+- The host's bot check never turns the run red, and a run that met it does not
+  count missing answers: it says nothing about the site. **Such a run is green
+  without having seen the site** (5 of the first 39).
 
 To run it on this machine: `node scripts/live-check.mjs` (exit 1 when anything
-is broken, or nothing answers).
+is broken or does not answer).
 
 ## The HTTPS certificate
 
@@ -131,7 +135,7 @@ this repo; a deploy never touches it, and it must not be deleted.
 
 **Certificate check** (`.github/workflows/certificate.yml`,
 `scripts/certificate-check.mjs`) reads the live certificate of both addresses
-every day and turns red from 21 days before it ends until it is renewed. It also
+every day and turns red from 35 days before it ends until it is renewed. It also
 turns red for a certificate browsers would refuse, and when it cannot read one.
 By hand: `node scripts/certificate-check.mjs`. To see what a warning looks like,
 start the workflow from the Actions tab with a large number of days.
@@ -140,8 +144,11 @@ start the workflow from the Actions tab with a large number of days.
 - GitHub reports a red run to the account that last changed the workflow's
   schedule. Whether that arrives by email is that account's own setting.
 - GitHub pauses scheduled workflows in a public repository after 60 days without
-  activity, this one and Live check included. A quiet repository can therefore
-  miss the warning: keep a calendar reminder too.
+  activity, this one and Live check included. The warning starts 55 days after a
+  renewal, so it comes before the pause only if something was merged later than
+  5 days before that renewal. In a quieter repository it never comes: keep a
+  calendar reminder too, and after renewing look in the Actions tab that both
+  workflows are still on.
 
 What happened in December 2026: the host's own ZeroSSL certificate was not
 renewed and expired on the 25th at 5:29 am IST. The site sends HSTS, so browsers

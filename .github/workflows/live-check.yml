@@ -7,13 +7,13 @@ name: Live check
 #
 # When a page is empty, cut off or missing, this starts Deploy production,
 # which uploads again every file the live site serves differently from the
-# build, and the run turns red so the failure is visible. A page that does not
-# answer is only reported: a deploy would not fix the host being slow.
+# build, and the run turns red so the failure is visible.
 #
-# When nothing answers at all, a second machine tries again, and the run turns
-# red if it gets no answer either. (From 25 to 28 December 2026 an expired
-# certificate kept the site down while these runs stayed green.) The second
-# machine is there because the host sometimes ignores a single GitHub address.
+# When any address gives no answer or a server error, no deploy starts, since it
+# would not help. A second machine tries again, and the run turns red if it meets
+# the same. (From 25 to 28 December 2026 an expired certificate kept the site
+# down while these runs stayed green.) The second machine is there because the
+# host sometimes ignores a single GitHub address.
 # GitHub may skip some scheduled runs under load; the next one catches up.
 
 on:
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      down: ${{ steps.check.outputs.down }}
+      unanswered: ${{ steps.check.outputs.unanswered }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,10 +62,10 @@ jobs:
           echo "::error title=Live check::${SUMMARY}"
           exit 1
 
-  confirm-down:
+  confirm-unanswered:
     name: Ask again from another machine
     needs: check
-    if: needs.check.outputs.down == 'true'
+    if: needs.check.outputs.unanswered == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -80,10 +80,10 @@ jobs:
       - name: Fetch every page and the files they load
         id: check
         run: node scripts/live-check.mjs --github
-      - name: Fail when the site is down
-        if: steps.check.outputs.down == 'true'
+      - name: Fail when it still does not answer
+        if: steps.check.outputs.unanswered == 'true'
         env:
           SUMMARY: ${{ steps.check.outputs.summary }}
         run: |
-          echo "::error title=The site is down::Two machines got no answer from learncivicsense.in. Open it in a browser, then see docs/runbooks/deploy.md, Live check. ${SUMMARY}"
+          echo "::error title=The site does not answer::Two machines got no answer or a server error from learncivicsense.in. Open it in a browser, then see docs/runbooks/deploy.md, Live check. ${SUMMARY}"
           exit 1

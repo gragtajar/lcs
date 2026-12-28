@@ -12,14 +12,16 @@
 // saying nothing is how the last one went unnoticed.
 //
 // Usage:
-//   node scripts/certificate-check.mjs [--days 21] [--host name[:port]]...
+//   node scripts/certificate-check.mjs [--days 35] [--host name[:port]]...
 // Exits 1 when any certificate is unusable, unreadable or close to its end.
 
 import { connect } from 'node:tls';
 import { pathToFileURL } from 'node:url';
 
 export const HOSTS = ['learncivicsense.in', 'www.learncivicsense.in'];
-export const WARN_DAYS = 21;
+// GitHub pauses schedules after 60 days without a push, so in a quiet repository
+// a later warning could fall in the pause (docs/runbooks/deploy.md).
+export const WARN_DAYS = 35;
 
 const DAY_MS = 86_400_000;
 
