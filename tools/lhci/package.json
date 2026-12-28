@@ -3,6 +3,6 @@
   "private": true,
   "description": "Lighthouse CI, installed apart from the site (see README.md)",
   "devDependencies": {
-    "@lhci/cli": "0.14.0"
+    "@lhci/cli": "0.18.0"
   }
 }
