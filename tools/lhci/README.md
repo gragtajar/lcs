@@ -2,16 +2,16 @@
 
 `@lhci/cli` has its own package here, apart from the site's `package.json`.
 
-Every release of it pulls in Lighthouse and Puppeteer, whose dependency chain
-carries advisories that no upgrade clears: `@lhci/cli` pins Lighthouse exactly,
-and `extract-zip` has no fixed release. Installed with the site, they failed the
-weekly `npm audit` gate. None of them applies to how it runs here. Each needs
-hostile input (a crafted zip archive, FTP server, temp-file name or browser
-message), and the CI job that runs it holds none of the site's secrets and only
-loads the static build into the runner's own Chrome on localhost.
+It pulls in Lighthouse and Puppeteer, about 250 packages the site itself never
+uses. Until version 0.18 their dependency chain carried advisories that no
+upgrade cleared, and installed with the site they failed the weekly `npm audit`
+gate. Version 0.18.0 has none (28 December 2026).
 
-Kept apart, the gate stays strict for everything that builds and ships the site,
-and for the test tools that run beside the CI secrets.
+It stays apart so that a new advisory here, which only a new release of
+Lighthouse CI can clear, does not block the gate for everything that builds and
+ships the site. The CI job that runs it holds none of the site's secrets and
+only loads the static build into the runner's own Chrome on localhost. The gate
+does not cover this folder: to look, run `npm audit --prefix tools/lhci`.
 
 The version is pinned exactly; the lockfile pins the rest. Run it locally with:
 
