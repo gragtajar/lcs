@@ -9,11 +9,11 @@ describe('Certificate check', () => {
   const validTo = new Date('2027-03-28T10:20:28Z');
   const daysBefore = (days: number) => new Date(validTo.getTime() - days * 86_400_000);
 
-  it('is quiet until 21 days are left, then warns until it is renewed', () => {
-    expect(WARN_DAYS).toBe(21);
+  it('is quiet until 35 days are left, then warns until it is renewed', () => {
+    expect(WARN_DAYS).toBe(35);
     expect(judgeCertificate({ validTo, error: '' }, daysBefore(89)).ok).toBe(true);
-    expect(judgeCertificate({ validTo, error: '' }, daysBefore(21.01)).ok).toBe(true);
-    expect(judgeCertificate({ validTo, error: '' }, daysBefore(21)).ok).toBe(false);
+    expect(judgeCertificate({ validTo, error: '' }, daysBefore(35.01)).ok).toBe(true);
+    expect(judgeCertificate({ validTo, error: '' }, daysBefore(35)).ok).toBe(false);
     expect(judgeCertificate({ validTo, error: '' }, daysBefore(1)).ok).toBe(false);
   });
 
