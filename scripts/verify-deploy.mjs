@@ -223,12 +223,14 @@ async function legacyAddresses() {
   return pairs;
 }
 
-async function expectRedirect(from, to) {
+// `via` is one stop the host may put in between; it must then redirect to `to`.
+async function expectRedirect(from, to, via) {
   const res = await request(from);
   const location = res.headers.get('location') ?? '';
   // Apache's own trailing-slash redirect may send a relative Location; what
   // matters is where it resolves to.
   const target = location ? new URL(location, from).href : '';
+  if (via && res.status === 301 && target === via) return expectRedirect(via, to);
   if (res.status !== 301 || target !== to) {
     fail(`${from} → expected 301 to ${to}, got ${res.status} ${location}`);
   }
@@ -351,7 +353,10 @@ async function expectHeader(urlPath, name, pattern, init) {
 async function checkPolicy(files) {
   const host = new URL(ORIGIN).host;
   await expectRedirect(`http://${host}/traffic/?q=1`, `${ORIGIN}/traffic/?q=1`);
-  await expectRedirect(`http://www.${host}/`, `${ORIGIN}/`);
+  // The site's own rule goes straight to the apex. When the host forces HTTPS
+  // itself (docs/runbooks/deploy.md, "Known host behaviour"), it answers first
+  // and stops at https://www on the way.
+  await expectRedirect(`http://www.${host}/`, `${ORIGIN}/`, `https://www.${host}/`);
   await expectRedirect(`${ORIGIN.replace('://', '://www.')}/search/`, `${ORIGIN}/search/`);
   await expectRedirect(`${ORIGIN}/traffic`, `${ORIGIN}/traffic/`);
 
